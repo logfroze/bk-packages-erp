@@ -27,7 +27,7 @@ class ProductionController extends Controller
         $batches = $query->take(50)->get();
         $cartonProducts = Cache::remember('all_cartons_with_client', 60, fn() => CartonProduct::with('client')->orderBy('box_title')->get());
         $customers = Cache::remember('customers_sorted', 60, fn() => Party::where('type', 'CUSTOMER')->orderBy('name')->get());
-        $customCards = CustomErpCard::forPage('production')->latest()->get();
+        $customCards = CustomErpCard::forPage('production');
 
         return view('production.index', compact('batches', 'cartonProducts', 'customers', 'statusFilter', 'customCards'));
     }
