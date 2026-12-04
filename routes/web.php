@@ -116,6 +116,7 @@ Route::middleware('auth')->group(function () {
         // Inventory: Paper Reels in KG, Top Sheets in Pcs, Deckle sizes
         Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
         Route::post('/inventory/reels', [InventoryController::class, 'storeReel'])->name('inventory.reels.store');
+        Route::post('/inventory/reels/batch', [InventoryController::class, 'storeReelBatch'])->name('inventory.reels.batch');
         Route::match(['put', 'patch', 'post'], '/inventory/reels/{reel}', [InventoryController::class, 'updateReel'])->name('inventory.reels.update');
         Route::match(['delete', 'post'], '/inventory/reels/{reel}/delete', [InventoryController::class, 'destroyReel']);
         Route::delete('/inventory/reels/{reel}', [InventoryController::class, 'destroyReel'])->name('inventory.reels.destroy');

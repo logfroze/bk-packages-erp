@@ -110,7 +110,7 @@ class ConversionController extends Controller
                 $deductReel($r3Id, $r3Kg);
             }
 
-            $clientId = $validated['client_id'] ?? null;
+            $clientId = !empty($validated['client_id']) ? (int) $validated['client_id'] : null;
             if (! $clientId && !empty($validated['carton_product_id'])) {
                 $clientId = CartonProduct::find($validated['carton_product_id'])?->client_id;
             }
@@ -124,7 +124,7 @@ class ConversionController extends Controller
                 'run_date' => now()->toDateString(),
                 'machine_name' => $validated['machine_name'],
                 'client_id' => $clientId,
-                'carton_product_id' => $validated['carton_product_id'] ?? null,
+                'carton_product_id' => !empty($validated['carton_product_id']) ? (int) $validated['carton_product_id'] : null,
                 'reel_1_id' => $validated['reel_1_id'],
                 'reel_1_used_kg' => $r1Kg,
                 'reel_1_rolls_produced' => $r1Rolls,

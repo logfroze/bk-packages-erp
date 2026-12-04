@@ -6,6 +6,10 @@
 @section('header_actions')
     @if(!auth()->user()?->isReadOnly())
         <div class="flex items-center gap-2 flex-wrap">
+            <a href="{{ route('inventory.index', ['tab' => 'reels']) }}" class="px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-semibold hover:bg-emerald-100 shadow-xs flex items-center gap-1.5 transition-colors">
+                <span class="material-symbols-outlined text-[16px]">table_view</span>
+                Reels Stock ({{ $inStockReelsCount }} · {{ number_format($inStockReelsWeightKg) }} KG)
+            </a>
             <button onclick="openModal('modal-custom-card')" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 shadow-xs flex items-center gap-1.5 transition-colors">
                 <span class="material-symbols-outlined text-[16px] text-blue-600">table_chart</span>
                 + Custom Table / Card
@@ -67,11 +71,11 @@
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Nalis</span>
-                <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center font-bold text-xs">NL</span>
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Rolls &amp; Nalis</span>
+                <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center font-bold text-xs">RL</span>
             </div>
-            <div class="text-2xl font-bold text-slate-900 mt-2">{{ number_format($totalNalisProduced) }}</div>
-            <div class="text-[11px] text-slate-500 mt-1">2-Ply Single Face rolls formed</div>
+            <div class="text-2xl font-bold text-slate-900 mt-2">{{ number_format($totalRollsProduced) }} <span class="text-xs font-normal text-slate-500">Rolls</span></div>
+            <div class="text-[11px] text-slate-500 mt-1">{{ number_format($totalNalisProduced) }} Nalis (2-Ply) produced</div>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
@@ -204,15 +208,14 @@
                 <thead class="bg-slate-50/80 text-slate-600 font-semibold border-b border-slate-200">
                     <tr>
                         <th class="px-4 py-3">Run Code</th>
+                        <th class="px-4 py-3">Reels Mounted (2-Reel Machine)</th>
+                        <th class="px-4 py-3 text-right">Rolls Output</th>
                         <th class="px-4 py-3">Board Layer Type</th>
                         <th class="px-4 py-3 text-right">Nalis (2-Ply)</th>
                         <th class="px-4 py-3 text-right">Sheets Produced</th>
-                        <th class="px-4 py-3">Sheet Size</th>
-                        <th class="px-4 py-3">Deckle Size</th>
+                        <th class="px-4 py-3">Deckle / Sheet Size</th>
                         <th class="px-4 py-3 text-right">Paper Used</th>
-                        <th class="px-4 py-3 text-right">Trim Loss</th>
                         <th class="px-4 py-3">Operator / Shift</th>
-                        <th class="px-4 py-3">Custom Data</th>
                         <th class="px-4 py-3 text-center">Action</th>
                     </tr>
                 </thead>
@@ -221,29 +224,51 @@
                         <tr class="hover:bg-slate-50/80 transition-colors">
                             <td class="px-4 py-3 font-mono font-bold text-blue-600">{{ $run->run_code }}</td>
                             <td class="px-4 py-3">
+                                <div class="space-y-0.5 text-[11px]">
+                                    @if($run->plainPaperReel1)
+                                        <div class="font-semibold text-slate-800">
+                                            R1: {{ $run->plainPaperReel1->grade_short_code }} {{ rtrim(rtrim(number_format($run->plainPaperReel1->deckle_size_inches, 1), '0'), '.') }}" ({{ number_format($run->plainPaperReel1->initial_weight_kg, 0) }}kg)
+                                            @if($run->reel_1_rolls_produced > 0)
+                                                <span class="text-emerald-700 font-bold">= {{ $run->reel_1_rolls_produced }} Rolls</span>
+                                            @endif
+                                        </div>
+                                    @endif
+                                    @if($run->flutingWavyReel1)
+                                        <div class="font-semibold text-slate-700">
+                                            R2: {{ $run->flutingWavyReel1->grade_short_code }} {{ rtrim(rtrim(number_format($run->flutingWavyReel1->deckle_size_inches, 1), '0'), '.') }}" ({{ number_format($run->flutingWavyReel1->initial_weight_kg, 0) }}kg)
+                                            @if($run->reel_2_rolls_produced > 0)
+                                                <span class="text-emerald-700 font-bold">= {{ $run->reel_2_rolls_produced }} Rolls</span>
+                                            @endif
+                                        </div>
+                                    @endif
+                                    @if(!$run->plainPaperReel1 && !$run->flutingWavyReel1)
+                                        <span class="text-slate-400">—</span>
+                                    @endif
+                                </div>
+                            </td>
+                            <td class="px-4 py-3 text-right font-extrabold text-emerald-800">{{ number_format($run->total_rolls_produced ?? 0) }}</td>
+                            <td class="px-4 py-3">
                                 <span class="px-2 py-0.5 rounded text-[11px] font-semibold border {{ $run->boardTypeBadgeColor() }}">
                                     {{ $run->boardTypeLabel() }}
                                 </span>
                             </td>
                             <td class="px-4 py-3 text-right font-bold text-amber-900">{{ number_format($run->nalis_produced) }}</td>
                             <td class="px-4 py-3 text-right font-bold text-slate-900">{{ number_format($run->completed_sheets_produced) }}</td>
-                            <td class="px-4 py-3 font-medium text-slate-700">{{ $run->sheet_size ?: '—' }}</td>
-                            <td class="px-4 py-3 font-mono text-slate-600">{{ $run->deckle_size_inches }}"</td>
-                            <td class="px-4 py-3 text-right text-slate-800">{{ number_format($run->total_paper_weight_kg) }} kg</td>
-                            <td class="px-4 py-3 text-right text-red-600">{{ number_format($run->waste_trim_kg) }} kg</td>
+                            <td class="px-4 py-3">
+                                <div class="font-mono font-semibold text-slate-800">{{ $run->deckle_size_inches }}"</div>
+                                @if($run->sheet_size)
+                                    <div class="text-[10px] text-slate-500">{{ $run->sheet_size }}</div>
+                                @endif
+                            </td>
+                            <td class="px-4 py-3 text-right">
+                                <div class="text-slate-800 font-semibold">{{ number_format($run->total_paper_weight_kg) }} kg</div>
+                                @if($run->waste_trim_kg > 0)
+                                    <div class="text-[10px] text-red-600">Trim: {{ number_format($run->waste_trim_kg) }} kg</div>
+                                @endif
+                            </td>
                             <td class="px-4 py-3">
                                 <div class="font-medium text-slate-800">{{ $run->operator_name }}</div>
                                 <div class="text-[10px] text-slate-400">{{ $run->shift }} Shift · {{ $run->created_at->format('d M') }}</div>
-                            </td>
-                            <td class="px-4 py-3">
-                                @if(is_array($run->custom_fields) && count($run->custom_fields) > 0)
-                                    <span class="inline-flex items-center gap-1 text-[11px] text-blue-700 font-semibold bg-blue-50 px-2 py-0.5 rounded">
-                                        <span class="material-symbols-outlined text-[13px]">tune</span>
-                                        {{ count($run->custom_fields) }} custom fields
-                                    </span>
-                                @else
-                                    <span class="text-slate-400">—</span>
-                                @endif
                             </td>
                             <td class="px-4 py-3 text-center whitespace-nowrap">
                                 <div class="inline-flex items-center gap-1">
@@ -330,22 +355,22 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Complete Sheets to Produce *</label>
-                    <input type="number" id="corr_sheets_qty" name="completed_sheets_produced" value="500" min="1" oninput="updateCorrugationCalculator()" required
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Complete Sheets Produced (Optional)</label>
+                    <input type="number" id="corr_sheets_qty" name="completed_sheets_produced" value="0" min="0" oninput="updateCorrugationCalculator()"
                         class="w-full rounded-xl border-slate-300 text-xs py-2 font-bold" />
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nalis Required / Produced *</label>
-                    <input type="number" id="corr_nalis_qty" name="nalis_produced" value="1000" min="0" required
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nalis Produced</label>
+                    <input type="number" id="corr_nalis_qty" name="nalis_produced" value="0" min="0"
                         class="w-full rounded-xl border-slate-300 text-xs py-2 font-bold bg-amber-50 text-amber-900 border-amber-200" />
                 </div>
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Deckle Size (Inches) *</label>
-                    <select name="deckle_size_inches" required class="w-full rounded-xl border-slate-300 text-xs py-2 font-mono">
+                    <select id="corr_deckle_select" name="deckle_size_inches" required class="w-full rounded-xl border-slate-300 text-xs py-2 font-mono">
                         @foreach($deckleSizes as $size)
-                            <option value="{{ $size }}" {{ $size == '35.0' ? 'selected' : '' }}>{{ $size }}" Deckle</option>
+                            <option value="{{ $size }}" {{ $size == '31.0' ? 'selected' : '' }}>{{ rtrim(rtrim($size, '0'), '.') }}" Deckle</option>
                         @endforeach
                     </select>
                 </div>
@@ -371,29 +396,49 @@
                 </div>
             </div>
 
-            <!-- Reel Selection Group -->
-            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                <span class="text-xs font-bold text-slate-800 uppercase tracking-wider block">Paper Reel Feeds (Liner & Fluting Medium)</span>
+            <!-- 2-Reel Machine Selection & Manual Roll Output Group -->
+            <div class="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-emerald-900 uppercase tracking-wider block">2 Reels Mounted on Machine &amp; Manual Rolls Output</span>
+                    <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800 cursor-pointer">
+                        <input type="checkbox" name="deduct_reels_from_stock" value="1" checked class="rounded border-emerald-400 text-emerald-600 focus:ring-emerald-500" />
+                        <span>Remove mounted reels from Reels Stock</span>
+                    </label>
+                </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-[11px] font-medium text-slate-600 mb-0.5">Plain Paper Reel (Liner: Testliner / CMP)</label>
-                        <select name="plain_paper_reel_1_id" class="w-full rounded-xl border-slate-300 text-xs py-1.5">
-                            <option value="">— Select Plain Reel (Optional) —</option>
-                            @foreach($plainReels as $reel)
-                                <option value="{{ $reel->id }}">{{ $reel->reel_number }} — {{ $reel->paper_grade }} ({{ $reel->deckle_size_inches }}", {{ $reel->current_weight_kg }}kg)</option>
+                    <div class="bg-white p-2.5 rounded-lg border border-slate-200 space-y-2">
+                        <label class="block text-[11px] font-bold text-slate-700">Machine Reel #1 (Quality, Size, Weight)</label>
+                        <select name="plain_paper_reel_1_id" onchange="autoFillFromReel(this)" class="w-full rounded-lg border-slate-300 text-xs py-1.5">
+                            <option value="">— Select Reel 1 from Stock —</option>
+                            @foreach($allReels as $reel)
+                                <option value="{{ $reel->id }}" data-size="{{ number_format($reel->deckle_size_inches, 1) }}" data-weight="{{ $reel->remaining_weight_kg }}">
+                                    {{ $reel->grade_short_code }} · {{ rtrim(rtrim(number_format($reel->deckle_size_inches, 1), '0'), '.') }}" · {{ number_format($reel->remaining_weight_kg, 0) }} KG ({{ $reel->reel_number }})
+                                </option>
                             @endforeach
                         </select>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Rolls Produced from Reel 1 (Manual)</label>
+                            <input type="number" name="reel_1_rolls_produced" min="0" placeholder="e.g. 200"
+                                class="w-full rounded-lg border-slate-300 text-xs py-1.5 font-mono font-bold text-emerald-800" />
+                        </div>
                     </div>
 
-                    <div>
-                        <label class="block text-[11px] font-medium text-slate-600 mb-0.5">Wavy Paper Reel (Fluting: Super Fluting)</label>
-                        <select name="fluting_wavy_reel_1_id" class="w-full rounded-xl border-slate-300 text-xs py-1.5">
-                            <option value="">— Select Fluting Reel (Optional) —</option>
-                            @foreach($flutingReels as $reel)
-                                <option value="{{ $reel->id }}">{{ $reel->reel_number }} — {{ $reel->paper_grade }} ({{ $reel->deckle_size_inches }}", {{ $reel->current_weight_kg }}kg)</option>
+                    <div class="bg-white p-2.5 rounded-lg border border-slate-200 space-y-2">
+                        <label class="block text-[11px] font-bold text-slate-700">Machine Reel #2 (Quality, Size, Weight)</label>
+                        <select name="fluting_wavy_reel_1_id" onchange="autoFillFromReel(this)" class="w-full rounded-lg border-slate-300 text-xs py-1.5">
+                            <option value="">— Select Reel 2 from Stock —</option>
+                            @foreach($allReels as $reel)
+                                <option value="{{ $reel->id }}" data-size="{{ number_format($reel->deckle_size_inches, 1) }}" data-weight="{{ $reel->remaining_weight_kg }}">
+                                    {{ $reel->grade_short_code }} · {{ rtrim(rtrim(number_format($reel->deckle_size_inches, 1), '0'), '.') }}" · {{ number_format($reel->remaining_weight_kg, 0) }} KG ({{ $reel->reel_number }})
+                                </option>
                             @endforeach
                         </select>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Rolls Produced from Reel 2 (Manual)</label>
+                            <input type="number" name="reel_2_rolls_produced" min="0" placeholder="e.g. 180"
+                                class="w-full rounded-lg border-slate-300 text-xs py-1.5 font-mono font-bold text-emerald-800" />
+                        </div>
                     </div>
                 </div>
             </div>
@@ -934,6 +979,21 @@
         const rows = document.querySelectorAll('#edit-card-rows-tbody tr').length;
         document.getElementById('edit_card_rows_count').value = rows;
         document.getElementById('edit_card_columns_count').value = currentEditCardCols;
+    }
+
+    function autoFillFromReel(selectEl) {
+        const opt = selectEl.options[selectEl.selectedIndex];
+        if (!opt || !opt.value) return;
+        const size = opt.getAttribute('data-size');
+        const deckleSelect = document.getElementById('corr_deckle_select');
+        if (size && deckleSelect) {
+            for (let i = 0; i < deckleSelect.options.length; i++) {
+                if (parseFloat(deckleSelect.options[i].value) === parseFloat(size)) {
+                    deckleSelect.selectedIndex = i;
+                    break;
+                }
+            }
+        }
     }
 
     document.addEventListener('DOMContentLoaded', () => {

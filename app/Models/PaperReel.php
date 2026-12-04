@@ -11,12 +11,16 @@ class PaperReel extends Model
         'reel_number',
         'raw_material_id',
         'supplier_id',
+        'supplier_name',
+        'supplier_city',
+        'vehicle_number',
         'paper_grade',
         'deckle_size_inches',
         'initial_weight_kg',
         'remaining_weight_kg',
         'received_date',
         'status',
+        'notes',
     ];
 
     protected $casts = [
@@ -29,10 +33,29 @@ class PaperReel extends Model
     public static function availableDeckleSizes(): array
     {
         $sizes = [];
-        for ($i = 15.0; $i <= 50.0; $i += 0.5) {
+        for ($i = 10.0; $i <= 50.0; $i += 0.5) {
             $sizes[] = number_format($i, 1);
         }
         return $sizes;
+    }
+
+    public function getEffectiveSupplierAttribute(): string
+    {
+        $name = $this->supplier_name ?: ($this->supplier?->name ?? 'Direct Mill');
+        if ($this->supplier_city) {
+            return $name . ' (' . $this->supplier_city . ')';
+        }
+        return $name;
+    }
+
+    public function getGradeShortCodeAttribute(): string
+    {
+        return match ($this->paper_grade) {
+            'TESTLINER' => 'TL',
+            'SUPER_FLUTING' => 'SF',
+            'CMP_ULTRA' => 'CMP',
+            default => 'RL',
+        };
     }
 
     public static function availablePaperGrades(): array

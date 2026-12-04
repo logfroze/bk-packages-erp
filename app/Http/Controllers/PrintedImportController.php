@@ -79,6 +79,10 @@ class PrintedImportController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        if ($request->has('carton_product_id') && empty($request->input('carton_product_id'))) {
+            $request->merge(['carton_product_id' => null]);
+        }
+
         $validated = $request->validate([
             'item_code' => 'required|string|max:50|unique:printed_top_sheets,item_code',
             'item_name' => 'required|string|max:200',
@@ -103,7 +107,7 @@ class PrintedImportController extends Controller
         PrintedTopSheet::create([
             'item_code' => strtoupper(trim($validated['item_code'])),
             'item_name' => trim($validated['item_name']),
-            'carton_product_id' => $validated['carton_product_id'] ?? null,
+            'carton_product_id' => !empty($validated['carton_product_id']) ? (int) $validated['carton_product_id'] : null,
             'supplier_name' => $supplierName,
             'sourcing_city' => trim($validated['sourcing_city']),
             'stock_pieces' => (int) $validated['stock_pieces'],
@@ -124,6 +128,10 @@ class PrintedImportController extends Controller
     {
         $sheet = PrintedTopSheet::findOrFail($id);
 
+        if ($request->has('carton_product_id') && empty($request->input('carton_product_id'))) {
+            $request->merge(['carton_product_id' => null]);
+        }
+
         $validated = $request->validate([
             'item_code' => 'required|string|max:50|unique:printed_top_sheets,item_code,' . $sheet->id,
             'item_name' => 'required|string|max:200',
@@ -143,7 +151,7 @@ class PrintedImportController extends Controller
         $sheet->update([
             'item_code' => strtoupper(trim($validated['item_code'])),
             'item_name' => trim($validated['item_name']),
-            'carton_product_id' => $validated['carton_product_id'] ?? null,
+            'carton_product_id' => !empty($validated['carton_product_id']) ? (int) $validated['carton_product_id'] : null,
             'supplier_name' => !empty($validated['supplier_name']) ? trim($validated['supplier_name']) : $sheet->supplier_name,
             'sourcing_city' => trim($validated['sourcing_city']),
             'stock_pieces' => (int) $validated['stock_pieces'],

@@ -21,6 +21,10 @@ class CorrugationRun extends Model
         'waste_trim_kg',
         'nalis_produced',
         'completed_sheets_produced',
+        'reel_1_rolls_produced',
+        'reel_2_rolls_produced',
+        'total_rolls_produced',
+        'deduct_reels_from_stock',
         'sheet_size',
         'operator_name',
         'shift',
@@ -36,6 +40,7 @@ class CorrugationRun extends Model
         'deckle_size_inches' => 'decimal:1',
         'total_paper_weight_kg' => 'decimal:2',
         'waste_trim_kg' => 'decimal:2',
+        'deduct_reels_from_stock' => 'boolean',
     ];
 
     public function plainPaperReel1(): BelongsTo

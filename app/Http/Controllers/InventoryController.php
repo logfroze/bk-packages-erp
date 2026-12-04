@@ -25,8 +25,34 @@ class InventoryController extends Controller
 
         $rawMaterials = Cache::remember('all_raw_materials', 60, fn() => RawMaterial::orderBy('name')->get());
         $paperReels = PaperReel::with(['rawMaterial', 'supplier'])->latest('id')->get();
-        $totalReelsKg = $paperReels->sum('remaining_weight_kg');
-        $reelsByDeckle = $paperReels->groupBy(fn($r) => (string) ($r->deckle_size_inches ?: '33.0'));
+        $inStockReels = $paperReels->filter(fn($r) => in_array($r->status, ['IN_STOCK', 'AVAILABLE']) && (float)$r->remaining_weight_kg > 0);
+        $totalReelsKg = $inStockReels->sum('remaining_weight_kg');
+        $reelsByDeckle = $inStockReels->groupBy(fn($r) => (string) ($r->deckle_size_inches ?: '33.0'));
+
+        // Build Excel-style Reels Stock Matrix grouped by Quality -> Size
+        $reelsMatrix = [];
+        foreach (PaperReel::availablePaperGrades() as $gradeKey => $gradeLabel) {
+            $gradeReels = $inStockReels->where('paper_grade', $gradeKey);
+            $sizeRows = $gradeReels->groupBy(fn($r) => number_format((float)$r->deckle_size_inches, 2))
+                ->sortKeysUsing(fn($a, $b) => (float)$a <=> (float)$b)
+                ->map(function ($group, $sizeKey) {
+                    $cleanSize = rtrim(rtrim($sizeKey, '0'), '.');
+                    return [
+                        'size_label' => $cleanSize . '"',
+                        'size_num' => (float)$sizeKey,
+                        'qty' => $group->count(),
+                        'reels' => $group->values(),
+                        'total_weight' => $group->sum('remaining_weight_kg'),
+                    ];
+                })->values();
+
+            $reelsMatrix[$gradeKey] = [
+                'label' => $gradeLabel,
+                'rows' => $sizeRows,
+                'total_qty' => $gradeReels->count(),
+                'total_weight' => $gradeReels->sum('remaining_weight_kg'),
+            ];
+        }
 
         $printedTopSheets = PrintedTopSheet::with(['cartonProduct', 'supplier'])->orderBy('item_name')->get();
         $totalTopSheetsPieces = $printedTopSheets->sum('stock_pieces');
@@ -44,8 +70,10 @@ class InventoryController extends Controller
             'cartonsByParty',
             'rawMaterials',
             'paperReels',
+            'inStockReels',
             'totalReelsKg',
             'reelsByDeckle',
+            'reelsMatrix',
             'printedTopSheets',
             'totalTopSheetsPieces',
             'customers',
@@ -56,58 +84,207 @@ class InventoryController extends Controller
         ));
     }
 
+    private function resolveRawMaterialId(?int $requestedId, string $paperGrade): int
+    {
+        if ($requestedId) {
+            return $requestedId;
+        }
+        $keyword = match ($paperGrade) {
+            'SUPER_FLUTING' => 'Fluting',
+            'CMP_ULTRA' => 'CMP',
+            default => 'Testliner',
+        };
+        $rm = RawMaterial::where('name', 'ILIKE', "%{$keyword}%")->first() ?? RawMaterial::first();
+        if (!$rm) {
+            $rm = RawMaterial::create([
+                'name' => 'Kraft & Fluting Paper Reels',
+                'unit' => 'KG',
+                'total_stock_qty' => 0,
+            ]);
+        }
+        return $rm->id;
+    }
+
     public function storeReel(Request $request): RedirectResponse
     {
+        if ($request->has('supplier_id') && empty($request->input('supplier_id'))) {
+            $request->merge(['supplier_id' => null]);
+        }
+        if ($request->has('raw_material_id') && empty($request->input('raw_material_id'))) {
+            $request->merge(['raw_material_id' => null]);
+        }
+
         $validated = $request->validate([
-            'reel_number' => 'required|string|unique:paper_reels,reel_number',
-            'raw_material_id' => 'required|exists:raw_materials,id',
+            'reel_number' => 'nullable|string|max:60|unique:paper_reels,reel_number',
+            'raw_material_id' => 'nullable|exists:raw_materials,id',
             'supplier_id' => 'nullable|exists:parties,id',
-            'paper_grade' => 'nullable|string|in:TESTLINER,SUPER_FLUTING,CMP_ULTRA',
-            'deckle_size_inches' => 'nullable|numeric|min:15|max:50',
+            'supplier_name' => 'nullable|string|max:150',
+            'supplier_city' => 'nullable|string|max:100',
+            'vehicle_number' => 'nullable|string|max:50',
+            'received_date' => 'nullable|date',
+            'paper_grade' => 'required|string|in:TESTLINER,SUPER_FLUTING,CMP_ULTRA',
+            'deckle_size_inches' => 'required|numeric|min:5|max:60',
             'initial_weight_kg' => 'required|numeric|min:1',
+            'notes' => 'nullable|string|max:500',
         ]);
 
-        DB::transaction(function () use ($validated) {
+        $grade = $validated['paper_grade'];
+        $rawMaterialId = $this->resolveRawMaterialId(
+            !empty($validated['raw_material_id']) ? (int) $validated['raw_material_id'] : null,
+            $grade
+        );
+
+        $reelNum = !empty($validated['reel_number'])
+            ? strtoupper(trim($validated['reel_number']))
+            : $this->generateUniqueReelNumber($grade, (float)$validated['deckle_size_inches']);
+
+        DB::transaction(function () use ($validated, $rawMaterialId, $reelNum, $grade) {
             PaperReel::create([
-                'reel_number' => strtoupper(trim($validated['reel_number'])),
-                'raw_material_id' => $validated['raw_material_id'],
-                'supplier_id' => $validated['supplier_id'] ?? null,
-                'paper_grade' => $validated['paper_grade'] ?? 'TESTLINER',
-                'deckle_size_inches' => $validated['deckle_size_inches'] ?? 33.0,
-                'initial_weight_kg' => $validated['initial_weight_kg'],
-                'remaining_weight_kg' => $validated['initial_weight_kg'],
-                'received_date' => now(),
+                'reel_number' => $reelNum,
+                'raw_material_id' => $rawMaterialId,
+                'supplier_id' => !empty($validated['supplier_id']) ? (int) $validated['supplier_id'] : null,
+                'supplier_name' => !empty($validated['supplier_name']) ? trim($validated['supplier_name']) : null,
+                'supplier_city' => !empty($validated['supplier_city']) ? trim($validated['supplier_city']) : null,
+                'vehicle_number' => !empty($validated['vehicle_number']) ? strtoupper(trim($validated['vehicle_number'])) : null,
+                'paper_grade' => $grade,
+                'deckle_size_inches' => (float) $validated['deckle_size_inches'],
+                'initial_weight_kg' => (float) $validated['initial_weight_kg'],
+                'remaining_weight_kg' => (float) $validated['initial_weight_kg'],
+                'received_date' => !empty($validated['received_date']) ? $validated['received_date'] : now()->toDateString(),
                 'status' => 'IN_STOCK',
+                'notes' => $validated['notes'] ?? null,
             ]);
 
-            RawMaterial::where('id', $validated['raw_material_id'])
-                ->increment('total_stock_qty', $validated['initial_weight_kg']);
+            RawMaterial::where('id', $rawMaterialId)
+                ->increment('total_stock_qty', (float) $validated['initial_weight_kg']);
         });
 
-        return redirect()->route('inventory.index', ['tab' => 'reels'])
-            ->with('success', "Paper Reel {$validated['reel_number']} ({$validated['initial_weight_kg']} kg) added to stock in KG.");
+        $redirectRoute = $request->input('redirect_to') === 'corrugations'
+            ? redirect()->route('production.corrugations')
+            : redirect()->route('inventory.index', ['tab' => 'reels']);
+
+        return $redirectRoute->with('success', "Paper Reel {$reelNum} ({$validated['initial_weight_kg']} KG) added to Reels Stock.");
+    }
+
+    public function storeReelBatch(Request $request): RedirectResponse
+    {
+        if ($request->has('supplier_id') && empty($request->input('supplier_id'))) {
+            $request->merge(['supplier_id' => null]);
+        }
+
+        $validated = $request->validate([
+            'supplier_id' => 'nullable|exists:parties,id',
+            'supplier_name' => 'nullable|string|max:150',
+            'supplier_city' => 'nullable|string|max:100',
+            'vehicle_number' => 'nullable|string|max:50',
+            'received_date' => 'nullable|date',
+            'notes' => 'nullable|string|max:500',
+            'reels' => 'required|array|min:1',
+            'reels.*.paper_grade' => 'required|string|in:TESTLINER,SUPER_FLUTING,CMP_ULTRA',
+            'reels.*.deckle_size_inches' => 'required|numeric|min:5|max:60',
+            'reels.*.weight_kg' => 'required|numeric|min:1',
+            'reels.*.reel_number' => 'nullable|string|max:60',
+        ]);
+
+        $count = 0;
+        $totalKg = 0;
+
+        DB::transaction(function () use ($validated, &$count, &$totalKg) {
+            foreach ($validated['reels'] as $item) {
+                $grade = $item['paper_grade'];
+                $size = (float) $item['deckle_size_inches'];
+                $weight = (float) $item['weight_kg'];
+                $rawMaterialId = $this->resolveRawMaterialId(null, $grade);
+
+                $reelNum = !empty($item['reel_number'])
+                    ? strtoupper(trim($item['reel_number']))
+                    : $this->generateUniqueReelNumber($grade, $size);
+
+                // Ensure uniqueness if user entered duplicate or rapid batch
+                while (PaperReel::where('reel_number', $reelNum)->exists()) {
+                    $reelNum = $this->generateUniqueReelNumber($grade, $size);
+                }
+
+                PaperReel::create([
+                    'reel_number' => $reelNum,
+                    'raw_material_id' => $rawMaterialId,
+                    'supplier_id' => !empty($validated['supplier_id']) ? (int) $validated['supplier_id'] : null,
+                    'supplier_name' => !empty($validated['supplier_name']) ? trim($validated['supplier_name']) : null,
+                    'supplier_city' => !empty($validated['supplier_city']) ? trim($validated['supplier_city']) : null,
+                    'vehicle_number' => !empty($validated['vehicle_number']) ? strtoupper(trim($validated['vehicle_number'])) : null,
+                    'paper_grade' => $grade,
+                    'deckle_size_inches' => $size,
+                    'initial_weight_kg' => $weight,
+                    'remaining_weight_kg' => $weight,
+                    'received_date' => !empty($validated['received_date']) ? $validated['received_date'] : now()->toDateString(),
+                    'status' => 'IN_STOCK',
+                    'notes' => $validated['notes'] ?? null,
+                ]);
+
+                RawMaterial::where('id', $rawMaterialId)->increment('total_stock_qty', $weight);
+                $count++;
+                $totalKg += $weight;
+            }
+        });
+
+        $veh = !empty($validated['vehicle_number']) ? ' (Truck ' . strtoupper(trim($validated['vehicle_number'])) . ')' : '';
+        $redirectRoute = $request->input('redirect_to') === 'corrugations'
+            ? redirect()->route('production.corrugations')
+            : redirect()->route('inventory.index', ['tab' => 'reels']);
+
+        return $redirectRoute->with('success', "{$count} Reels ({$totalKg} KG){$veh} added to Reels Stock.");
+    }
+
+    private function generateUniqueReelNumber(string $grade, float $size): string
+    {
+        $prefix = match ($grade) {
+            'SUPER_FLUTING' => 'SF',
+            'CMP_ULTRA' => 'CMP',
+            default => 'TL',
+        };
+        $sizeTag = str_replace('.', '', rtrim(rtrim(number_format($size, 1), '0'), '.'));
+        return $prefix . '-' . $sizeTag . '-' . strtoupper(substr(uniqid(), -5));
     }
 
     public function updateReel(Request $request, PaperReel $reel): RedirectResponse
     {
+        if ($request->has('supplier_id') && empty($request->input('supplier_id'))) {
+            $request->merge(['supplier_id' => null]);
+        }
+        if ($request->has('raw_material_id') && empty($request->input('raw_material_id'))) {
+            $request->merge(['raw_material_id' => null]);
+        }
+
         $validated = $request->validate([
             'reel_number' => 'required|string|unique:paper_reels,reel_number,' . $reel->id,
-            'raw_material_id' => 'required|exists:raw_materials,id',
+            'raw_material_id' => 'nullable|exists:raw_materials,id',
             'supplier_id' => 'nullable|exists:parties,id',
+            'supplier_name' => 'nullable|string|max:150',
+            'supplier_city' => 'nullable|string|max:100',
+            'vehicle_number' => 'nullable|string|max:50',
+            'received_date' => 'nullable|date',
             'paper_grade' => 'nullable|string',
-            'deckle_size_inches' => 'nullable|numeric|min:15|max:50',
+            'deckle_size_inches' => 'nullable|numeric|min:5|max:60',
             'initial_weight_kg' => 'required|numeric|min:1',
             'remaining_weight_kg' => 'required|numeric|min:0',
             'status' => 'required|string',
         ]);
 
+        $rawMaterialId = $this->resolveRawMaterialId(
+            !empty($validated['raw_material_id']) ? (int) $validated['raw_material_id'] : $reel->raw_material_id,
+            $validated['paper_grade'] ?? $reel->paper_grade
+        );
         $diff = (float)$validated['remaining_weight_kg'] - (float)$reel->remaining_weight_kg;
 
-        DB::transaction(function () use ($reel, $validated, $diff) {
+        DB::transaction(function () use ($reel, $validated, $diff, $rawMaterialId) {
             $reel->update([
                 'reel_number' => strtoupper(trim($validated['reel_number'])),
-                'raw_material_id' => $validated['raw_material_id'],
-                'supplier_id' => $validated['supplier_id'] ?? null,
+                'raw_material_id' => $rawMaterialId,
+                'supplier_id' => !empty($validated['supplier_id']) ? (int) $validated['supplier_id'] : null,
+                'supplier_name' => isset($validated['supplier_name']) ? trim($validated['supplier_name']) : $reel->supplier_name,
+                'supplier_city' => isset($validated['supplier_city']) ? trim($validated['supplier_city']) : $reel->supplier_city,
+                'vehicle_number' => isset($validated['vehicle_number']) ? strtoupper(trim($validated['vehicle_number'])) : $reel->vehicle_number,
+                'received_date' => !empty($validated['received_date']) ? $validated['received_date'] : $reel->received_date,
                 'paper_grade' => $validated['paper_grade'] ?? $reel->paper_grade,
                 'deckle_size_inches' => $validated['deckle_size_inches'] ?? $reel->deckle_size_inches,
                 'initial_weight_kg' => $validated['initial_weight_kg'],
@@ -116,7 +293,7 @@ class InventoryController extends Controller
             ]);
 
             if ($diff != 0) {
-                RawMaterial::where('id', $validated['raw_material_id'])->increment('total_stock_qty', $diff);
+                RawMaterial::where('id', $rawMaterialId)->increment('total_stock_qty', $diff);
             }
         });
 
@@ -204,6 +381,13 @@ class InventoryController extends Controller
 
     public function storeTopSheet(Request $request): RedirectResponse
     {
+        if ($request->has('carton_product_id') && empty($request->input('carton_product_id'))) {
+            $request->merge(['carton_product_id' => null]);
+        }
+        if ($request->has('supplier_id') && empty($request->input('supplier_id'))) {
+            $request->merge(['supplier_id' => null]);
+        }
+
         $validated = $request->validate([
             'item_name' => 'required|string|max:255',
             'carton_product_id' => 'nullable|exists:carton_products,id',
@@ -224,8 +408,8 @@ class InventoryController extends Controller
         PrintedTopSheet::create([
             'item_code' => $code,
             'item_name' => trim($validated['item_name']),
-            'carton_product_id' => $validated['carton_product_id'] ?? null,
-            'supplier_id' => $validated['supplier_id'] ?? null,
+            'carton_product_id' => !empty($validated['carton_product_id']) ? (int) $validated['carton_product_id'] : null,
+            'supplier_id' => !empty($validated['supplier_id']) ? (int) $validated['supplier_id'] : null,
             'supplier_name' => !empty($validated['supplier_name']) ? trim($validated['supplier_name']) : null,
             'sourcing_city' => $validated['sourcing_city'],
             'stock_pieces' => (int) $validated['stock_pieces'],

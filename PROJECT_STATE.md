@@ -1,6 +1,6 @@
 # BK Packages ERP — System State & Project Handoff
 
-> **Last Updated**: November 18, 2026  
+> **Last Updated**: December 4, 2026  
 > **Repository**: [https://github.com/logfroze/bk-packages-erp](https://github.com/logfroze/bk-packages-erp) (`main` branch)  
 > **Client**: BK Packages — Okara Plant ERP (Mirza Sohail)
 
@@ -184,5 +184,23 @@
    - Active contact, avatar, and conversation title/badge update **instantly in 0ms**.
    - Built in-memory JavaScript cache (`conversationCache`) so switching back to previously loaded conversations renders in **0ms** without network round-trips.
    - Background polling keeps all rooms in sync while `history.pushState` maintains full browser back/forward and URL bookmarking support.
-4. **Verified Creation Workflows**:
+4. **Verified Creation Workflows & PostgreSQL BigInt Casting (Nov 19, 2026)**:
    - End-to-end verified creation of Parties, Workers, Gate passes, Petty cash transactions, Local shop entries, Custom matrix cards, Chat messages, and image/slip attachments. All models and controllers validated successfully.
+   - **PostgreSQL BigInt Optional Dropdown Fix**:
+     - *Issue*: 500 Server Error occurred when saving items (such as pre-printed top sheets or paper reels) with optional dropdown fields left blank.
+     - *Root Cause*: HTML form select dropdowns submit an empty string `""` when the default option is chosen. In PHP, `"" ?? null` evaluates to `""`. When PostgreSQL receives `""` for a `bigint`/`foreign key` column, it throws `SQLSTATE[22P02]: Invalid text representation: ERROR: invalid input syntax for type bigint: ""`.
+     - *Resolution*: Added pre-validation sanitization merging empty values to `null` and safe casting `!empty($val) ? (int) $val : null` across all relevant controllers:
+       - `PrintedImportController.php` (`carton_product_id`)
+       - `InventoryController.php` (`supplier_id`, `carton_product_id`)
+       - `KhataController.php` (`party_id`)
+       - `ConversionController.php` (`client_id`, `carton_product_id`)
+       - `CorrugationController.php` (all 5 reel ID fields)
+5. **Reels Stock Excel Matrix, Truck Batch Inward & 2-Reel Corrugation Roll Workflow (Dec 4, 2026)**:
+   - **Database Migration**: `2026_12_04_000001_enhance_reels_and_corrugations_for_truck_and_rolls.php` adds `vehicle_number`, `supplier_name`, `supplier_city`, `notes` to `paper_reels`, and `reel_1_rolls_produced`, `reel_2_rolls_produced`, `total_rolls_produced`, `deduct_reels_from_stock` to `corrugation_runs`.
+   - **Truck / Batch Reel Inward (`POST /inventory/reels/batch`)**: Record arriving reel trucks with Company/Mill Name, City, Date, Vehicle #, and multiple reels (Quality, Size from `10"`–`50"`, Weight in KG) in one submission.
+   - **Excel-Style Reels Stock Matrix (`/inventory?tab=reels`)**: Displays in-stock reels grouped by Quality (`Testliner TL`, `CMP Ultra`, `Super Fluting SF`) and Size, showing Qty, clickable individual reel weight chips, Total Weight per size, Total Weight per quality, and overall Net Weight.
+   - **2-Reel Corrugation Machine & Stock Deduction (`/production/corrugations`)**:
+     - Fixed `CorrugationController` reel query (`IN_STOCK` / `AVAILABLE`) and `remaining_weight_kg` display.
+     - Added 2-Reel Machine selection (Reel #1 & Reel #2 with Quality, Size, Weight) and manual **Rolls Produced** entry per reel.
+     - Automatically removes/marks mounted reels as `CONSUMED` (`remaining_weight_kg = 0`) from Reels Stock when saved, and restores them to `IN_STOCK` if the run is deleted.
+   - **Khata Photo Upload Fix (`resources/views/khata/index.blade.php`)**: Fixed duplicate `<input type="file" name="receipt_photo">` elements inside Local Party and Voucher modals so Camera Snap and Upload File share a single input without overwriting each other.

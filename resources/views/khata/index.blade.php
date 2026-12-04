@@ -628,26 +628,25 @@
                     <span class="text-[10px] text-blue-600 font-normal">Optional · Automatically saved into Media Vault</span>
                 </label>
 
+                <input type="file" id="local-receipt-file-input" name="receipt_photo" accept="image/*,.pdf" class="hidden" onchange="previewLocalReceipt(this)" />
                 <div class="grid grid-cols-2 gap-2">
                     <!-- Live Camera Trigger -->
-                    <label class="cursor-pointer border-2 border-dashed border-amber-400 hover:border-amber-600 bg-white hover:bg-amber-50/50 p-2.5 rounded-xl flex items-center justify-center gap-2 text-center transition-colors">
+                    <button type="button" onclick="triggerLocalReceiptInput(true)" class="cursor-pointer border-2 border-dashed border-amber-400 hover:border-amber-600 bg-white hover:bg-amber-50/50 p-2.5 rounded-xl flex items-center justify-center gap-2 text-center transition-colors">
                         <span class="material-symbols-outlined text-xl text-amber-600">photo_camera</span>
                         <div class="text-left">
                             <span class="text-xs font-bold text-slate-800 block">Take Photo</span>
                             <span class="text-[9px] text-slate-400 block">Opens phone camera</span>
                         </div>
-                        <input type="file" name="receipt_photo" accept="image/*" capture="environment" class="hidden" onchange="previewLocalReceipt(this)" />
-                    </label>
+                    </button>
 
                     <!-- Gallery / File Upload Trigger -->
-                    <label class="cursor-pointer border-2 border-dashed border-slate-300 hover:border-slate-500 bg-white hover:bg-slate-100 p-2.5 rounded-xl flex items-center justify-center gap-2 text-center transition-colors">
+                    <button type="button" onclick="triggerLocalReceiptInput(false)" class="cursor-pointer border-2 border-dashed border-slate-300 hover:border-slate-500 bg-white hover:bg-slate-100 p-2.5 rounded-xl flex items-center justify-center gap-2 text-center transition-colors">
                         <span class="material-symbols-outlined text-xl text-slate-600">attach_file</span>
                         <div class="text-left">
                             <span class="text-xs font-bold text-slate-800 block">Choose File</span>
                             <span class="text-[9px] text-slate-400 block">JPG, PNG, PDF</span>
                         </div>
-                        <input type="file" name="receipt_photo" accept="image/*,.pdf" class="hidden" onchange="previewLocalReceipt(this)" />
-                    </label>
+                    </button>
                 </div>
 
                 <div id="local-preview-box" class="hidden mt-2 p-2 rounded-lg bg-white border border-slate-200 flex items-center gap-3">
@@ -1006,17 +1005,16 @@
             <!-- Option C: In-Form Media Photo Capture -->
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Receipt / Bank Slip / Photo (Optional)</label>
+                <input type="file" id="voucher-receipt-file-input" name="receipt_photo" accept="image/*,.pdf" class="hidden" onchange="previewVoucherPhoto(this)" />
                 <div class="grid grid-cols-2 gap-2">
-                    <label class="flex items-center justify-center gap-1.5 px-3 py-2 border-2 border-dashed border-blue-200 bg-blue-50/40 hover:bg-blue-50 rounded-xl cursor-pointer text-xs font-semibold text-blue-700 transition-colors">
+                    <button type="button" onclick="triggerVoucherReceiptInput(true)" class="flex items-center justify-center gap-1.5 px-3 py-2 border-2 border-dashed border-blue-200 bg-blue-50/40 hover:bg-blue-50 rounded-xl cursor-pointer text-xs font-semibold text-blue-700 transition-colors">
                         <span class="material-symbols-outlined text-base">photo_camera</span>
                         <span>Camera Snap</span>
-                        <input type="file" name="receipt_photo" accept="image/*" capture="environment" class="hidden" onchange="previewVoucherPhoto(this)" />
-                    </label>
-                    <label class="flex items-center justify-center gap-1.5 px-3 py-2 border border-slate-200 bg-slate-50 hover:bg-slate-100 rounded-xl cursor-pointer text-xs font-medium text-slate-700 transition-colors">
+                    </button>
+                    <button type="button" onclick="triggerVoucherReceiptInput(false)" class="flex items-center justify-center gap-1.5 px-3 py-2 border border-slate-200 bg-slate-50 hover:bg-slate-100 rounded-xl cursor-pointer text-xs font-medium text-slate-700 transition-colors">
                         <span class="material-symbols-outlined text-base">upload_file</span>
                         <span>Upload File</span>
-                        <input type="file" name="receipt_photo" accept="image/*,.pdf" class="hidden" onchange="previewVoucherPhoto(this)" />
-                    </label>
+                    </button>
                 </div>
                 <div id="voucher-preview-box" class="hidden mt-2 text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg p-2 items-center justify-between">
                     <div class="flex items-center gap-1.5 truncate">
@@ -1101,6 +1099,32 @@ function filterLocalRows(type) {
             r.style.display = 'none';
         }
     });
+}
+
+function triggerLocalReceiptInput(useCamera) {
+    const input = document.getElementById('local-receipt-file-input');
+    if (!input) return;
+    if (useCamera) {
+        input.setAttribute('accept', 'image/*');
+        input.setAttribute('capture', 'environment');
+    } else {
+        input.setAttribute('accept', 'image/*,.pdf');
+        input.removeAttribute('capture');
+    }
+    input.click();
+}
+
+function triggerVoucherReceiptInput(useCamera) {
+    const input = document.getElementById('voucher-receipt-file-input');
+    if (!input) return;
+    if (useCamera) {
+        input.setAttribute('accept', 'image/*');
+        input.setAttribute('capture', 'environment');
+    } else {
+        input.setAttribute('accept', 'image/*,.pdf');
+        input.removeAttribute('capture');
+    }
+    input.click();
 }
 
 function previewLocalReceipt(input) {

@@ -243,6 +243,10 @@ class KhataController extends Controller
 
     public function storeVoucher(Request $request): RedirectResponse
     {
+        if ($request->has('party_id') && empty($request->input('party_id'))) {
+            $request->merge(['party_id' => null]);
+        }
+
         $validated = $request->validate([
             'voucher_type' => 'required|in:RECEIPT_VOUCHER,PAYMENT_VOUCHER,SALES_INVOICE,PURCHASE_BILL,EXPENSE_VOUCHER',
             'party_id' => 'nullable|exists:parties,id',
@@ -274,7 +278,7 @@ class KhataController extends Controller
                 'voucher_number' => $voucherNumber,
                 'voucher_type' => $validated['voucher_type'],
                 'voucher_date' => $validated['voucher_date'] ?? now()->toDateString(),
-                'party_id' => $validated['party_id'] ?? null,
+                'party_id' => !empty($validated['party_id']) ? (int) $validated['party_id'] : null,
                 'total_amount' => $validated['total_amount'],
                 'payment_mode' => $validated['payment_mode'],
                 'reference_number' => $validated['reference_number'] ?? null,
@@ -329,6 +333,10 @@ class KhataController extends Controller
 
     public function updateVoucher(Request $request, Voucher $voucher): RedirectResponse
     {
+        if ($request->has('party_id') && empty($request->input('party_id'))) {
+            $request->merge(['party_id' => null]);
+        }
+
         $validated = $request->validate([
             'voucher_type' => 'required|in:RECEIPT_VOUCHER,PAYMENT_VOUCHER,SALES_INVOICE,PURCHASE_BILL,EXPENSE_VOUCHER',
             'party_id' => 'nullable|exists:parties,id',
@@ -366,7 +374,7 @@ class KhataController extends Controller
 
             $voucher->update([
                 'voucher_type' => $validated['voucher_type'],
-                'party_id' => $validated['party_id'] ?? null,
+                'party_id' => !empty($validated['party_id']) ? (int) $validated['party_id'] : null,
                 'total_amount' => $validated['total_amount'],
                 'payment_mode' => $validated['payment_mode'],
                 'reference_number' => $validated['reference_number'] ?? null,
@@ -431,6 +439,10 @@ class KhataController extends Controller
 
     public function storeLocalTransaction(Request $request): RedirectResponse
     {
+        if ($request->has('party_id') && empty($request->input('party_id'))) {
+            $request->merge(['party_id' => null]);
+        }
+
         $validated = $request->validate([
             'shop_name' => 'required|string|max:150',
             'shop_city' => 'nullable|string|max:100',
@@ -454,7 +466,7 @@ class KhataController extends Controller
         }
 
         $tx = LocalPartyTransaction::create([
-            'party_id' => $validated['party_id'] ?? null,
+            'party_id' => !empty($validated['party_id']) ? (int) $validated['party_id'] : null,
             'shop_name' => trim($validated['shop_name']),
             'shop_city' => $validated['shop_city'] ? trim($validated['shop_city']) : 'Okara',
             'transaction_type' => $validated['transaction_type'],
