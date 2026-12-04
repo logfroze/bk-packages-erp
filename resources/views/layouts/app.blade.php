@@ -123,6 +123,35 @@
             --tw-ring-color: #0F172A !important;
         }
 
+        /* Compact Vertical Density Across Full App (Less scrolling, same features) */
+        #pjax-main .space-y-6 > :not([hidden]) ~ :not([hidden]) {
+            margin-top: 0.9rem !important;
+        }
+        #pjax-main .space-y-8 > :not([hidden]) ~ :not([hidden]) {
+            margin-top: 1.15rem !important;
+        }
+        #pjax-main .p-6,
+        #pjax-main .sm\:p-8 {
+            padding: 0.9rem 1rem !important;
+        }
+        #pjax-main .p-5 {
+            padding: 0.85rem !important;
+        }
+        #pjax-main .mb-8 {
+            margin-bottom: 1rem !important;
+        }
+        #pjax-main .mb-6 {
+            margin-bottom: 0.85rem !important;
+        }
+        #pjax-main table thead th {
+            padding-top: 0.45rem !important;
+            padding-bottom: 0.45rem !important;
+        }
+        #pjax-main table tbody td {
+            padding-top: 0.45rem !important;
+            padding-bottom: 0.45rem !important;
+        }
+
         @media (min-width: 1024px) {
             html.ai-dock-open #workspace-shell {
                 margin-right: 360px;
@@ -218,7 +247,7 @@
         class="fixed top-0 left-0 h-screen w-64 bg-navy-900 text-slate-300 z-50 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 no-print">
         <div>
             <!-- Brand Header -->
-            <div class="px-5 py-5 border-b border-slate-800 flex items-center justify-between">
+            <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
                 <a href="{{ route('dashboard') }}" class="flex items-center gap-3">
                     <div
                         class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-sm shadow-sm">
@@ -238,19 +267,19 @@
             </div>
 
             <!-- Navigation Links -->
-            <nav class="px-3 py-5 space-y-1">
-                <p class="px-3 pb-2 text-[11px] uppercase font-semibold tracking-wider text-slate-500">Operations</p>
+            <nav class="px-2.5 py-3 space-y-0.5">
+                <p class="px-3 pb-1 text-[10px] uppercase font-semibold tracking-wider text-slate-500">Operations</p>
 
                 <a href="{{ route('dashboard') }}"
-                    class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('dashboard') ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
+                    class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors {{ request()->routeIs('dashboard') ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
                     <span
                         class="material-symbols-outlined {{ request()->routeIs('dashboard') ? 'text-blue-400' : '' }}">dashboard</span>
                     <span>Dashboard</span>
                 </a>
 
                 <a href="{{ route('chat.index') }}"
-                    class="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('chat.*') ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
-                    <div class="flex items-center gap-3">
+                    class="flex items-center justify-between px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors {{ request()->routeIs('chat.*') ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
+                    <div class="flex items-center gap-2.5">
                         <span class="material-symbols-outlined {{ request()->routeIs('chat.*') ? 'text-blue-400' : '' }}">chat</span>
                         <span>Factory Chat</span>
                     </div>
@@ -259,28 +288,28 @@
 
                 @if(auth()->user()?->isFinancialAuthorized())
                     <a href="{{ route('production.printed_imports') }}"
-                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('production.printed_imports*') ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
+                        class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors {{ request()->routeIs('production.printed_imports*') ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
                         <span
                             class="material-symbols-outlined {{ request()->routeIs('production.printed_imports*') ? 'text-blue-400' : '' }}">layers</span>
                         <span>Printed Imports</span>
                     </a>
 
                     <a href="{{ route('production.corrugations') }}"
-                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('production.corrugations*') ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
+                        class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors {{ request()->routeIs('production.corrugations*') ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
                         <span
                             class="material-symbols-outlined {{ request()->routeIs('production.corrugations*') ? 'text-blue-400' : '' }}">view_quilt</span>
                         <span>Corrugations (Nali)</span>
                     </a>
 
                     <a href="{{ route('production.index') }}"
-                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ (request()->routeIs('production.index') || request()->routeIs('production.conversion*')) ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
+                        class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors {{ (request()->routeIs('production.index') || request()->routeIs('production.conversion*')) ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
                         <span
                             class="material-symbols-outlined {{ (request()->routeIs('production.index') || request()->routeIs('production.conversion*')) ? 'text-blue-400' : '' }}">precision_manufacturing</span>
                         <span>Finishing & Conversion</span>
                     </a>
 
                     <a href="{{ route('inventory.index') }}"
-                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('inventory.*') ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
+                        class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors {{ request()->routeIs('inventory.*') ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
                         <span
                             class="material-symbols-outlined {{ request()->routeIs('inventory.*') ? 'text-blue-400' : '' }}">inventory_2</span>
                         <span>Stock & Paper Reels</span>
@@ -288,56 +317,56 @@
                 @endif
 
                 <a href="{{ route('gate.index') }}"
-                    class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('gate.*') ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
+                    class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors {{ request()->routeIs('gate.*') ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
                     <span
                         class="material-symbols-outlined {{ request()->routeIs('gate.*') ? 'text-blue-400' : '' }}">local_shipping</span>
                     <span>Gate Register</span>
                 </a>
 
                 @if(auth()->user()?->isFinancialAuthorized())
-                    <p class="px-3 pt-5 pb-2 text-[11px] uppercase font-semibold tracking-wider text-slate-500">Finance &
+                    <p class="px-3 pt-3 pb-1 text-[10px] uppercase font-semibold tracking-wider text-slate-500">Finance &
                         Workforce</p>
 
                     <a href="{{ route('khata.index') }}"
-                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('khata.*') ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
+                        class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors {{ request()->routeIs('khata.*') ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
                         <span
                             class="material-symbols-outlined {{ request()->routeIs('khata.*') ? 'text-blue-400' : '' }}">account_balance_wallet</span>
                         <span>Party Khata</span>
                     </a>
 
                     <a href="{{ route('petty_cash.index') }}"
-                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('petty_cash.*') ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
+                        class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors {{ request()->routeIs('petty_cash.*') ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
                         <span
                             class="material-symbols-outlined {{ request()->routeIs('petty_cash.*') ? 'text-blue-400' : '' }}">payments</span>
                         <span>Petty Cash Safe</span>
                     </a>
 
                     <a href="{{ route('attendance.index') }}"
-                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('attendance.*') ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
+                        class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors {{ request()->routeIs('attendance.*') ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
                         <span
                             class="material-symbols-outlined {{ request()->routeIs('attendance.*') ? 'text-blue-400' : '' }}">badge</span>
                         <span>Worker Attendance</span>
                     </a>
 
                     <a href="{{ route('reports.index') }}"
-                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('reports.*') ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
+                        class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors {{ request()->routeIs('reports.*') ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
                         <span
                             class="material-symbols-outlined {{ request()->routeIs('reports.*') ? 'text-blue-400' : '' }}">summarize</span>
                         <span>Day-End Reports</span>
                     </a>
 
                     <a href="{{ route('media_vault.index') }}"
-                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('media_vault.*') ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
+                        class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors {{ request()->routeIs('media_vault.*') ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
                         <span
                             class="material-symbols-outlined {{ request()->routeIs('media_vault.*') ? 'text-blue-400' : '' }}">photo_library</span>
                         <span>Media & Receipts Vault</span>
                     </a>
 
                     @if(auth()->user()?->isFullAdmin())
-                        <p class="px-3 pt-5 pb-2 text-[11px] uppercase font-semibold tracking-wider text-slate-500">Settings</p>
+                        <p class="px-3 pt-3 pb-1 text-[10px] uppercase font-semibold tracking-wider text-slate-500">Settings</p>
 
                         <a href="{{ route('settings.numbering') }}"
-                            class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('settings.*') ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
+                            class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors {{ request()->routeIs('settings.*') ? 'bg-navy-800 text-white border-l-4 border-blue-500' : 'text-slate-300 hover:bg-navy-800/60 hover:text-white' }}">
                             <span
                                 class="material-symbols-outlined {{ request()->routeIs('settings.*') ? 'text-blue-400' : '' }}">format_list_numbered</span>
                             <span>Bill Book & Numbering</span>
@@ -398,7 +427,7 @@
         <!-- Top Bar -->
         <div id="pjax-header-slot">
         <header
-            class="sticky top-0 z-30 min-h-16 bg-white border-b border-slate-300 px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 no-print">
+            class="sticky top-0 z-30 min-h-12 bg-white border-b border-slate-300 px-4 sm:px-5 py-1.5 flex flex-wrap items-center justify-between gap-2 no-print">
             <div class="flex items-center gap-3">
                 <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
                     <span class="material-symbols-outlined">menu</span>
@@ -474,7 +503,7 @@
         </div>
 
         <!-- Main Content Container -->
-        <main id="pjax-main" class="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">
+        <main id="pjax-main" class="flex-1 p-3 sm:p-5 max-w-7xl w-full mx-auto">
             <!-- Flash Alerts -->
             @if(session('success'))
                 <div

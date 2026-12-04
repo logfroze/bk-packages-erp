@@ -5,46 +5,46 @@
 
 @section('content')
     <!-- Welcome & Quick Actions Strip -->
-    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-6 mb-8">
+    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 mb-4">
         <div>
-            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Welcome back, {{ auth()->user()?->name ?? 'Mirza Sohail' }}</h1>
-            <p class="text-sm text-slate-500 mt-1">Factory operations summary for BK Packages, Okara Plant</p>
+            <h1 class="text-xl font-bold text-slate-900 tracking-tight">Welcome back, {{ auth()->user()?->name ?? 'Mirza Sohail' }}</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Factory operations summary for BK Packages, Okara Plant</p>
         </div>
 
         <!-- 4 Clear, Prominent Quick Action Buttons -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
             @if(auth()->user()?->isFinancialAuthorized())
                 <button onclick="openModal('modal-production')"
-                        class="px-4 py-3 rounded-xl bg-navy-900 text-white hover:bg-navy-800 font-medium text-sm shadow-sm flex items-center justify-center gap-2 transition-colors">
-                    <span class="material-symbols-outlined text-[18px]">add_box</span>
+                        class="px-3 py-2 rounded-xl bg-navy-900 text-white hover:bg-navy-800 font-medium text-xs shadow-sm flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors">
+                    <span class="material-symbols-outlined text-[16px]">add_box</span>
                     <span>+ Record Production</span>
                 </button>
             @endif
 
             <button onclick="openModal('modal-gate')"
-                    class="px-4 py-3 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-medium text-sm flex items-center justify-center gap-2 transition-colors">
-                <span class="material-symbols-outlined text-[18px] text-blue-600">local_shipping</span>
+                    class="px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-medium text-xs flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors">
+                <span class="material-symbols-outlined text-[16px] text-blue-600">local_shipping</span>
                 <span>+ Vehicle Gate In</span>
             </button>
 
             @if(auth()->user()?->isFinancialAuthorized())
                 <button onclick="openModal('modal-payment')"
-                        class="px-4 py-3 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-medium text-sm flex items-center justify-center gap-2 transition-colors">
-                    <span class="material-symbols-outlined text-[18px] text-emerald-600">payments</span>
+                        class="px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-medium text-xs flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors">
+                    <span class="material-symbols-outlined text-[16px] text-emerald-600">payments</span>
                     <span>+ Receive Payment</span>
                 </button>
             @endif
 
             <button onclick="openModal('modal-challan')"
-                    class="px-4 py-3 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-medium text-sm flex items-center justify-center gap-2 transition-colors">
-                <span class="material-symbols-outlined text-[18px] text-slate-600">receipt_long</span>
+                    class="px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-medium text-xs flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors">
+                <span class="material-symbols-outlined text-[16px] text-slate-600">receipt_long</span>
                 <span>+ Delivery Challan</span>
             </button>
         </div>
     </div>
 
-    <!-- 4 Clean KPI Cards (Spacious, Uncluttered) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    <!-- 4 Clean KPI Cards (Compact) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
         <!-- KPI 1 -->
         <div class="bg-white rounded-xl border border-slate-200 p-6 flex flex-col justify-between">
             <div class="flex items-center justify-between">
@@ -53,7 +53,7 @@
                     <span class="material-symbols-outlined text-[18px]">precision_manufacturing</span>
                 </span>
             </div>
-            <div class="my-3 text-3xl font-bold text-slate-900 num-tabular">{{ number_format($todayProduction) }} Pcs</div>
+            <div class="my-1.5 text-2xl font-bold text-slate-900 num-tabular">{{ number_format($todayProduction) }} Pcs</div>
             <div class="text-xs text-slate-500">
                 5-Ply & 3-Ply Cartons
             </div>
@@ -67,7 +67,7 @@
                     <span class="material-symbols-outlined text-[18px]">local_shipping</span>
                 </span>
             </div>
-            <div class="my-3 text-3xl font-bold text-slate-900 num-tabular">{{ $trucksDispatched }} Vehicles</div>
+            <div class="my-1.5 text-2xl font-bold text-slate-900 num-tabular">{{ $trucksDispatched }} Vehicles</div>
             <div class="text-xs text-slate-500">
                 {{ number_format($boxesDispatched) }} Boxes Loaded Today
             </div>
@@ -82,7 +82,7 @@
                         <span class="material-symbols-outlined text-[18px]">account_balance_wallet</span>
                     </span>
                 </div>
-                <div class="my-3 text-3xl font-bold text-slate-900 num-tabular">Rs. {{ number_format($cashInHand) }}</div>
+                <div class="my-1.5 text-2xl font-bold text-slate-900 num-tabular">Rs. {{ number_format($cashInHand) }}</div>
                 <div class="text-xs text-emerald-700 font-medium">
                     Factory Cash Safe
                 </div>
@@ -97,15 +97,15 @@
                     <span class="material-symbols-outlined text-[18px]">assignment</span>
                 </span>
             </div>
-            <div class="my-3 text-3xl font-bold text-slate-900 num-tabular">{{ $pendingOrdersCount }} Orders</div>
+            <div class="my-1.5 text-2xl font-bold text-slate-900 num-tabular">{{ $pendingOrdersCount }} Orders</div>
             <div class="text-xs text-slate-500 truncate">
                 Next: {{ $nextPendingBatch->client->name ?? 'All caught up' }}
             </div>
         </div>
     </div>
 
-    <!-- Two Spacious 50/50 Panels -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+    <!-- Two Compact 50/50 Panels -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <!-- Left Card: Factory Status at a Glance -->
         <div class="bg-white rounded-xl border border-slate-200 p-6 sm:p-8 flex flex-col justify-between">
             <div>
@@ -122,7 +122,7 @@
 
                 <div class="divide-y divide-slate-100 mt-2">
                     @forelse($runningBatches as $batch)
-                        <div class="py-4 flex items-center justify-between gap-4">
+                        <div class="py-2 flex items-center justify-between gap-3">
                             <div>
                                 <div class="text-sm font-semibold text-slate-800">{{ str_replace('_', ' ', $batch->current_machine) }}</div>
                                 <div class="text-xs text-slate-500 mt-0.5">{{ $batch->cartonProduct->box_title ?? $batch->batch_number }} · {{ $batch->client->name ?? '' }}</div>
@@ -132,7 +132,7 @@
                             </span>
                         </div>
                     @empty
-                        <div class="py-4 flex items-center justify-between">
+                        <div class="py-2 flex items-center justify-between">
                             <div>
                                 <div class="text-sm font-semibold text-slate-800">Corrugator Lines</div>
                                 <div class="text-xs text-slate-500 mt-0.5">No batches actively running right now</div>
@@ -141,7 +141,7 @@
                         </div>
                     @endforelse
 
-                    <div class="py-4 flex items-center justify-between gap-4">
+                    <div class="py-2 flex items-center justify-between gap-3">
                         <div>
                             <div class="text-sm font-semibold text-slate-800">Finished Cartons in Godown</div>
                             <div class="text-xs text-slate-500 mt-0.5">Bundled & ready for truck loading</div>
@@ -152,7 +152,7 @@
                         </div>
                     </div>
 
-                    <div class="py-4 flex items-center justify-between gap-4">
+                    <div class="py-2 flex items-center justify-between gap-3">
                         <div>
                             <div class="text-sm font-semibold text-slate-800">Kraft Paper Reel Shed</div>
                             <div class="text-xs text-slate-500 mt-0.5">150 GSM Kraft & 120 GSM Fluting</div>
@@ -163,7 +163,7 @@
                         </div>
                     </div>
 
-                    <div class="py-4 flex items-center justify-between gap-4">
+                    <div class="py-2 flex items-center justify-between gap-3">
                         <div>
                             <div class="text-sm font-semibold text-slate-800">Workers Present Today</div>
                             <div class="text-xs text-slate-500 mt-0.5">Operators, stitchers & loading labor</div>
@@ -192,7 +192,7 @@
                     <p class="text-xs text-slate-500 mt-0.5">Latest dispatches, cash receipts & gate arrivals</p>
                 </div>
 
-                <div class="mt-6 space-y-6">
+                <div class="mt-3 space-y-2.5">
                     @forelse($activityLog as $item)
                         <div class="flex items-start gap-4">
                             <span class="w-2.5 h-2.5 rounded-full {{ $item['color'] }} mt-1.5 shrink-0"></span>
