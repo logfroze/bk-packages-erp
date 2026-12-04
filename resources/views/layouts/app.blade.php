@@ -443,6 +443,13 @@
                     <span id="header-chat-unread-dot" class="hidden absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-blue-600 ring-2 ring-white"></span>
                 </a>
 
+                <button id="pwa-install-btn" type="button" onclick="window.BKInstallPwa?.()"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition-colors cursor-pointer"
+                    title="Install BK Packages ERP as an App on this device">
+                    <span class="material-symbols-outlined text-[16px]">install_desktop</span>
+                    <span class="hidden sm:inline">Install App</span>
+                </button>
+
                 <button id="ai-toggle-btn" onclick="window.BKAiCopilot?.toggle()"
                     class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-xs transition-colors cursor-pointer"
                     title="Toggle AI Factory Assistant side panel">
@@ -695,12 +702,61 @@
             });
         })();
 
-        // PWA Offline Service Worker Registration
+        // PWA Offline Service Worker Registration & Install Prompt Handler
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('SW err:', e));
             });
         }
+
+        (function initPwaInstaller() {
+            window.deferredPwaPrompt = null;
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+            function syncInstallBtnVisibility() {
+                const btn = document.getElementById('pwa-install-btn');
+                if (!btn) return;
+                if (isStandalone || window.matchMedia('(display-mode: standalone)').matches) {
+                    btn.classList.add('hidden');
+                } else {
+                    btn.classList.remove('hidden');
+                }
+            }
+
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                window.deferredPwaPrompt = e;
+                syncInstallBtnVisibility();
+            });
+
+            window.addEventListener('appinstalled', () => {
+                window.deferredPwaPrompt = null;
+                const btn = document.getElementById('pwa-install-btn');
+                if (btn) btn.classList.add('hidden');
+            });
+
+            window.BKInstallPwa = async function () {
+                if (window.deferredPwaPrompt) {
+                    window.deferredPwaPrompt.prompt();
+                    const { outcome } = await window.deferredPwaPrompt.userChoice;
+                    if (outcome === 'accepted') {
+                        window.deferredPwaPrompt = null;
+                        const btn = document.getElementById('pwa-install-btn');
+                        if (btn) btn.classList.add('hidden');
+                    }
+                    return;
+                }
+                const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+                if (isIos) {
+                    alert('To install BK Packages ERP on iPhone/iPad: tap the Share button at the bottom and select "Add to Home Screen".');
+                } else {
+                    alert('To install BK Packages ERP: click the Install icon in your browser address bar (or Browser Menu → Install BK Packages).');
+                }
+            };
+
+            document.addEventListener('DOMContentLoaded', syncInstallBtnVisibility);
+            syncInstallBtnVisibility();
+        })();
     </script>
     <div id="pjax-scripts">
         @stack('scripts')
