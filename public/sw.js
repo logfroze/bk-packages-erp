@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bk-packages-erp-v7';
+const CACHE_NAME = 'bk-packages-erp-v8';
 
 const STATIC_ASSET_URLS = [
   '/manifest.json',

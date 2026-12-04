@@ -47,6 +47,20 @@
             transform: scale(0.92);
             background-color: #e2e8f0;
         }
+        /* Crisp High-Contrast Borders on Login Screen */
+        .border-slate-100 { border-color: #CBD5E1 !important; }
+        .border-slate-200 { border-color: #64748B !important; }
+        .border-slate-300 { border-color: #475569 !important; }
+        input[type="email"],
+        input[type="password"],
+        input[type="text"] {
+            border-color: #64748B !important;
+            border-width: 1.5px !important;
+        }
+        input:focus {
+            border-color: #0F172A !important;
+            --tw-ring-color: #0F172A !important;
+        }
     </style>
 </head>
 <body class="bg-slate-50 min-h-screen flex flex-col justify-center py-10 sm:px-6 lg:px-8 font-sans antialiased text-slate-900">
@@ -67,7 +81,7 @@
     </div>
 
     <div class="mt-6 sm:mx-auto sm:w-full sm:max-w-md px-4">
-        <div class="bg-white py-7 px-6 shadow-sm border border-slate-200 rounded-3xl sm:px-8">
+        <div class="bg-white py-7 px-6 shadow-md border-2 border-slate-400 rounded-3xl sm:px-8">
 
             <!-- Flash Error Messages -->
             @if($errors->any())

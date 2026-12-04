@@ -45,23 +45,41 @@
             vertical-align: middle;
         }
 
-        /* Solid, High-Definition ERP Borders & Separation */
+        /* Solid, High-Definition ERP Borders & Separation (Dark Crisp Contrast) */
         .border-slate-100 {
-            border-color: #E2E8F0 !important;
+            border-color: #CBD5E1 !important;
         }
         .border-slate-200 {
-            border-color: #CBD5E1 !important; /* solid slate-300 definition */
+            border-color: #94A3B8 !important;
         }
         .border-slate-300 {
-            border-color: #94A3B8 !important; /* strong defined border */
+            border-color: #64748B !important;
+        }
+        .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+            border-color: #CBD5E1 !important;
+        }
+        .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+            border-color: #94A3B8 !important;
         }
 
-        /* Solid defined card & container outlines */
+        /* Crisp defined card, panel & container outlines */
+        .bg-white.rounded-3xl,
         .bg-white.rounded-2xl,
         .bg-white.rounded-xl,
-        .bg-white.rounded-lg {
-            border-color: #CBD5E1 !important;
-            box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.04) !important;
+        .bg-white.rounded-lg,
+        .bg-slate-50.rounded-2xl,
+        .bg-slate-50.rounded-xl,
+        .bg-slate-50.rounded-lg {
+            border-color: #64748B !important;
+            box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.08) !important;
+        }
+
+        /* Crisp Secondary / Outlined Buttons & Pills */
+        button.border-slate-200,
+        a.border-slate-200,
+        button.border-slate-300,
+        a.border-slate-300 {
+            border-color: #475569 !important;
         }
 
         /* Solid, High-Contrast Tables */
@@ -70,15 +88,15 @@
             border-spacing: 0 !important;
         }
         table thead tr {
-            background-color: #F8FAFC !important;
+            background-color: #F1F5F9 !important;
         }
         table thead th {
-            border-bottom: 2px solid #CBD5E1 !important;
-            color: #334155 !important;
-            font-weight: 600 !important;
+            border-bottom: 2px solid #64748B !important;
+            color: #1E293B !important;
+            font-weight: 700 !important;
         }
         table tbody tr {
-            border-bottom: 1px solid #E2E8F0 !important;
+            border-bottom: 1px solid #CBD5E1 !important;
         }
         table tbody tr:hover {
             background-color: #F8FAFC !important;
@@ -91,9 +109,12 @@
         input[type="password"],
         input[type="date"],
         input[type="search"],
+        input[type="tel"],
+        input[type="time"],
         select,
         textarea {
-            border-color: #CBD5E1 !important;
+            border-color: #64748B !important;
+            border-width: 1.5px !important;
         }
         input:focus,
         select:focus,
@@ -185,6 +206,8 @@
 </head>
 
 <body class="bg-canvas text-slate-900 antialiased min-h-screen">
+    <!-- Sleek Instant Navigation Progress Bar -->
+    <div id="pjax-progress" class="fixed top-0 left-0 h-0.5 bg-blue-600 z-[9999] transition-all duration-200 pointer-events-none opacity-0" style="width: 0%;"></div>
 
     <!-- Mobile Backdrop -->
     <div id="mobile-backdrop" onclick="toggleSidebar()"
@@ -373,8 +396,9 @@
     <!-- Main Workspace Wrapper -->
     <div id="workspace-shell" class="lg:ml-64 flex flex-col min-h-screen transition-[margin] duration-200">
         <!-- Top Bar -->
+        <div id="pjax-header-slot">
         <header
-            class="sticky top-0 z-30 min-h-16 bg-white border-b border-slate-200 px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 no-print">
+            class="sticky top-0 z-30 min-h-16 bg-white border-b border-slate-300 px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 no-print">
             <div class="flex items-center gap-3">
                 <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
                     <span class="material-symbols-outlined">menu</span>
@@ -440,9 +464,10 @@
                 @endif
             </div>
         </header>
+        </div>
 
         <!-- Main Content Container -->
-        <main class="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">
+        <main id="pjax-main" class="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">
             <!-- Flash Alerts -->
             @if(session('success'))
                 <div
@@ -475,7 +500,9 @@
         </main>
     </div>
 
-    @yield('modals')
+    <div id="pjax-modals">
+        @yield('modals')
+    </div>
 
     <!-- Offline Sync Queue Inspector Modal -->
     <div id="modal-sync-queue"
@@ -628,7 +655,7 @@
 
     <script src="/js/dexie.js"></script>
     <script src="/js/offline-sync.js"></script>
-    <script src="/js/fast-nav.js"></script>
+    <script src="/js/fast-nav.js?v=2"></script>
     <script src="/js/ai-copilot.js"></script>
     <script>
         function toggleSidebar() {
@@ -691,7 +718,9 @@
             });
         }
     </script>
-    @stack('scripts')
+    <div id="pjax-scripts">
+        @stack('scripts')
+    </div>
 </body>
 
 </html>
