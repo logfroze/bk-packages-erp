@@ -23,12 +23,48 @@ class FactoryAiCopilotService
     public static function clearSnapshotCache(?int $userId = null): void
     {
         if ($userId) {
-            Cache::forget("ai_snapshot_v2_{$userId}_ADMIN");
-            Cache::forget("ai_snapshot_v2_{$userId}_MANAGER");
-            Cache::forget("ai_snapshot_v2_{$userId}_OWNER");
-            Cache::forget("ai_snapshot_v2_{$userId}_GATE_OPERATOR");
-            Cache::forget("ai_snapshot_v2_{$userId}_ACCOUNTANT");
+            foreach (['ADMIN', 'MANAGER', 'OWNER', 'GATE_OPERATOR', 'ACCOUNTANT'] as $role) {
+                Cache::forget("ai_snapshot_v2_{$userId}_{$role}");
+                Cache::forget("ai_suggestions_v1_{$userId}_{$role}");
+            }
         }
+    }
+
+    public static function getSuggestedQuestions(User $user): array
+    {
+        $cacheKey = "ai_suggestions_v1_{$user->id}_{$user->role}";
+        return Cache::remember($cacheKey, 60, function () use ($user) {
+            if ($user->isFinancialAuthorized()) {
+                $topParty = Party::where('current_balance', '!=', 0)
+                    ->orderByRaw('ABS(current_balance) DESC')
+                    ->first(['name', 'current_balance']);
+                $anyCustomer = $topParty ?: Party::where('type', 'CUSTOMER')->first(['name']);
+                $reelsKg = (float) PaperReel::whereIn('status', ['IN_STOCK', 'AVAILABLE'])->sum('remaining_weight_kg');
+                $reelsCount = PaperReel::whereIn('status', ['IN_STOCK', 'AVAILABLE'])->where('remaining_weight_kg', '>', 0)->count();
+                $activeBatch = ProductionBatch::where('status', 'IN_PROGRESS')->latest('id')->first(['batch_number']);
+
+                $q1 = $anyCustomer
+                    ? "{$anyCustomer->name} ka kitna baqaya hai?"
+                    : "Aaj ka cash safe aur kharcha batao";
+
+                $q2 = $reelsCount > 0
+                    ? "Reels stock mein kitne reels aur KG paray hain? (" . number_format($reelsKg, 0) . " KG)"
+                    : ($activeBatch ? "Batch #{$activeBatch->batch_number} ki progress kya hai?" : "Aaj ki factory cash aur production summary do");
+
+                $q3 = $anyCustomer
+                    ? "Record Rs. 25,000 cash received from {$anyCustomer->name}"
+                    : "Log Rs. 1,500 tea/diesel expense in petty cash";
+
+                return [$q1, $q2, $q3];
+            }
+
+            $activeGate = GateRegister::whereIn('status', ['LOADING', 'UNLOADING'])->latest('id')->first(['vehicle_number']);
+            $q1 = $activeGate
+                ? "Vehicle {$activeGate->vehicle_number} ka gate status kya hai?"
+                : "Aaj kitni gariyan factory mein in/out huin?";
+            $q2 = "Log new truck entry in gate register";
+            return [$q1, $q2];
+        });
     }
 
     public static function getSnapshotForUser(User $user, bool $fresh = false): array
@@ -234,7 +270,12 @@ class FactoryAiCopilotService
 
             // Standard inventory and production snapshots
             $snapshot['raw_materials'] = RawMaterial::all(['id', 'name', 'category', 'total_stock_qty', 'unit_of_measure'])->toArray();
-            $snapshot['paper_reels'] = PaperReel::where('remaining_weight_kg', '>', 0)->get(['id', 'reel_number', 'raw_material_id', 'remaining_weight_kg', 'status'])->toArray();
+            $snapshot['paper_reels'] = PaperReel::whereIn('status', ['IN_STOCK', 'AVAILABLE'])
+                ->where('remaining_weight_kg', '>', 0)
+                ->latest('id')
+                ->take(20)
+                ->get(['id', 'reel_number', 'paper_grade', 'deckle_size_inches', 'remaining_weight_kg', 'vehicle_number', 'status'])
+                ->toArray();
             $snapshot['production_batches'] = ProductionBatch::with('cartonProduct:id,box_title', 'client:id,name')->latest()->take(8)->get()->map(fn ($b) => [
                 'id' => $b->id,
                 'batch_number' => $b->batch_number,
@@ -251,6 +292,7 @@ class FactoryAiCopilotService
 
             $snapshot['workers'] = Worker::where('is_active', true)->get(['id', 'full_name', 'role', 'wage_type', 'rate_amount'])->toArray();
             $snapshot['recent_vouchers'] = Voucher::with('party:id,name')->latest()->take(8)->get()->map(fn ($v) => [
+                'id' => $v->id,
                 'voucher_number' => $v->voucher_number,
                 'voucher_type' => $v->voucher_type,
                 'party' => $v->party->name ?? 'Factory Expense',
@@ -284,28 +326,28 @@ class FactoryAiCopilotService
                 "   - payload keys: `transaction_type` ('CASH_OUT'), `category` (one of: 'TEA_REFRESHMENT', 'PETROL_TRANSPORT', 'HARDWARE_PURCHASE', 'OFFICE_SUPPLIES', 'SPARE_PARTS', 'MISCELLANEOUS'), `amount` (number), `spent_by_or_paid_to` (string), `description` (required string).\n" .
                 "For any other modification (e.g. Khata balances, customer editing, system settings), politely explain that Mirza Sohail (Admin) has direct authority for those operations.";
         } elseif ($isFullAdmin) {
-            $allowedActionsDoc = "ROLE: FULL ADMIN (Mirza Sohail)\n" .
-                "Available Actions you may propose in `pending_action` when the user explicitly asks to add, record, log, or update data:\n\n" .
-                "1. Record Cash/Cheque Payment Received or Paid, or Ledger Expense (`/khata/voucher`):\n" .
-                "   - payload keys: `voucher_type` ('RECEIPT_VOUCHER', 'PAYMENT_VOUCHER', 'SALES_INVOICE', 'EXPENSE_VOUCHER'), `party_id` (int or null for EXPENSE_VOUCHER), `total_amount` (number), `payment_mode` ('CASH', 'CHEQUE', 'ONLINE_BANK', 'CREDIT'), `reference_number` (optional string), `description` (required string).\n" .
-                "2. Record Petty Cash Safe Transaction (`/petty-cash`):\n" .
-                "   - payload keys: `transaction_type` ('CASH_IN', 'CASH_OUT', 'COUNTER_SALE'), `category` ('TEA_REFRESHMENT', 'PETROL_TRANSPORT', 'HARDWARE_PURCHASE', 'OFFICE_SUPPLIES', 'SPARE_PARTS', 'CHEMICAL_SALE', 'ROLL_SALE', 'OPENING_FLOAT', 'MISCELLANEOUS'), `amount` (number), `spent_by_or_paid_to` (optional string), `description` (required string).\n" .
-                "3. Record Pre-Printed Top Sheet Import (`/production/printed-imports`):\n" .
-                "   - payload keys: `item_code` (unique string e.g. 'PTS-101'), `item_name` (string), `sourcing_city` ('Faisalabad', 'Multan', 'Lahore', 'Rahim Yar Khan', 'Jumber'), `stock_pieces` (int), `minimum_threshold` (int), `unit_cost` (number), `supplier_id` (optional int), `carton_product_id` (optional int).\n" .
-                "4. Record Corrugation / Nali Run (`/production/corrugations`):\n" .
-                "   - payload keys: `run_code` (unique string e.g. 'CR-201'), `board_type` ('SINGLE_FACE', 'SINGLE_WALL', 'DOUBLE_WALL', 'TRIPLE_WALL'), `deckle_size_inches` (number between 15 and 50), `sheet_size` (optional string e.g. '30x40'), `nalis_produced` (optional int), `completed_sheets_produced` (optional int), `shift` ('DAY' or 'NIGHT'), `operator_name` (optional string).\n" .
-                "5. Log Vehicle Gate Entry (`/gate-register`):\n" .
-                "   - payload keys: `movement_type` ('OUTWARD_DISPATCH' or 'INWARD_RAW_MATERIAL'), `party_id` (required int), `vehicle_number` (required string), `driver_name` (required string), `driver_phone` (optional string), `carton_product_id` (optional int), `total_pieces` (optional int), `material_summary` (optional string).\n" .
-                "6. Record Weigh & Exit for Gate Pass (`/gate-register/{id}/weigh-exit`):\n" .
-                "   - payload keys: `gross_weight_kg` (number), `tare_weight_kg` (number).\n" .
-                "7. Start Production Batch (`/production`):\n" .
-                "   - payload keys: `carton_product_id` (required int), `target_quantity` (required int), `produced_quantity` (optional int default 0), `shift` ('SHIFT_A_DAY' or 'SHIFT_B_NIGHT'), `current_machine` ('CORRUGATION_LINE_1', 'CORRUGATION_LINE_2', 'FLEXO_PRINT_SLOTTER', 'AUTO_STITCHER').\n" .
-                "8. Add Output Pieces to Batch (`/production/{id}/output`):\n" .
-                "   - payload keys: `add_pieces` (required int), `rejected_pieces` (optional int default 0).\n" .
-                "9. Add New Party Customer/Supplier (`/khata/party`):\n" .
-                "   - payload keys: `name` (required string), `type` ('CUSTOMER', 'SUPPLIER', 'TRANSPORTER'), `city` (required string), `phone` (required string), `opening_balance` (optional number).\n" .
-                "10. Record Worker Cash Advance / Peshgi (`/attendance/advance`):\n" .
-                "    - payload keys: `worker_id` (required int), `amount` (required number), `reason` (optional string).";
+            $allowedActionsDoc = "ROLE: FULL ADMIN (Mirza Sohail) — FULL APP MANIPULATION (ADD, UPDATE & DELETE)\n" .
+                "You CAN add, update, AND delete records anywhere in the ERP on user instruction (always via the 1-click Confirm card in `pending_action`).\n" .
+                "CREATE / UPDATE ACTIONS (`target_path`, `payload`):\n" .
+                "1. Khata Voucher (`/khata/voucher`): `voucher_type` ('RECEIPT_VOUCHER','PAYMENT_VOUCHER','SALES_INVOICE','EXPENSE_VOUCHER'), `party_id` (int|null), `total_amount` (number), `payment_mode` ('CASH','CHEQUE','ONLINE_BANK','CREDIT'), `description` (string).\n" .
+                "2. Petty Cash (`/petty-cash`): `transaction_type` ('CASH_IN','CASH_OUT','COUNTER_SALE'), `category` ('TEA_REFRESHMENT','PETROL_TRANSPORT','HARDWARE_PURCHASE','OFFICE_SUPPLIES','SPARE_PARTS','CHEMICAL_SALE','ROLL_SALE','OPENING_FLOAT','MISCELLANEOUS'), `amount` (number), `spent_by_or_paid_to` (string), `description` (string).\n" .
+                "3. Printed Top Sheet (`/production/printed-imports`): `item_code`, `item_name`, `sourcing_city`, `stock_pieces` (int), `minimum_threshold` (int), `unit_cost` (number).\n" .
+                "4. Corrugation Run (`/production/corrugations`): `run_code`, `board_type` ('SINGLE_FACE','SINGLE_WALL','DOUBLE_WALL','TRIPLE_WALL'), `deckle_size_inches` (10-50), `plain_paper_reel_1_id`, `fluting_wavy_reel_1_id`, `reel_1_rolls_produced`, `reel_2_rolls_produced`, `completed_sheets_produced`, `shift` ('DAY'|'NIGHT').\n" .
+                "5. Add Paper Reel (`/inventory/reels`): `paper_grade` ('TESTLINER','SUPER_FLUTING','CMP_ULTRA'), `deckle_size_inches`, `initial_weight_kg`, `supplier_name`, `supplier_city`, `vehicle_number`.\n" .
+                "6. Gate Entry (`/gate-register`): `movement_type` ('OUTWARD_DISPATCH'|'INWARD_RAW_MATERIAL'), `party_id` (int), `vehicle_number`, `driver_name`, `total_pieces`, `material_summary`.\n" .
+                "7. Gate Weigh & Exit (`/gate-register/{id}/weigh-exit`): `gross_weight_kg`, `tare_weight_kg`.\n" .
+                "8. Production Batch (`/production`): `carton_product_id`, `target_quantity`, `shift` ('SHIFT_A_DAY'|'SHIFT_B_NIGHT'), `current_machine`.\n" .
+                "9. Batch Output (`/production/{id}/output`): `add_pieces`, `rejected_pieces`.\n" .
+                "10. Add Party (`/khata/party`): `name`, `type` ('CUSTOMER'|'SUPPLIER'|'TRANSPORTER'), `city`, `phone`, `opening_balance`.\n" .
+                "11. Worker Advance (`/attendance/advance`): `worker_id` (int), `amount`, `reason`.\n\n" .
+                "DELETE ACTIONS (set `target_path` with real ID from snapshot and `payload: {\"_method\": \"DELETE\"}`):\n" .
+                "- Delete Reel: `/inventory/reels/{id}/delete`\n" .
+                "- Delete Corrugation Run: `/production/corrugations/{id}/delete`\n" .
+                "- Delete Printed Sheet: `/production/printed-imports/{id}/delete`\n" .
+                "- Delete Gate Entry: `/gate-register/{id}/delete`\n" .
+                "- Delete Petty Cash: `/petty-cash/{id}/delete`\n" .
+                "- Delete Voucher: `/khata/voucher/{id}/delete`\n" .
+                "- Delete Worker: `/attendance/worker/{id}/delete`";
         } else {
             $allowedActionsDoc = "ROLE: GATE OPERATOR (Gate Security Only)\n" .
                 "Available Actions:\n" .
@@ -317,31 +359,20 @@ class FactoryAiCopilotService
         }
 
         $promptParts = [];
-        $promptParts[] = "You are the built-in AI Factory Assistant for **BK Packages ERP** (a corrugated carton manufacturing factory on Depalpur Road, Okara, Pakistan).";
-        $promptParts[] = "Current user: {$user->name} (Email: {$user->email}, Role: {$user->role}).";
+        $promptParts[] = "You are {$user->name}'s personal factory AI buddy for **BK Packages ERP** (Okara Carton Factory).";
+        $promptParts[] = "User: {$user->name} ({$user->role}).";
         $promptParts[] = "";
-        $promptParts[] = "FACTORY OPERATIONS DOMAIN KNOWLEDGE:";
-        $promptParts[] = "- 'Nali': The corrugated fluting layer made on the corrugator by bonding 1 plain liner reel + 1 wavy/fluted paper reel (Single Face 2-ply).";
-        $promptParts[] = "- 3-Ply (Single Wall): 1 Nali + 1 outer plain top sheet.";
-        $promptParts[] = "- 5-Ply (Double Wall): 2 Nalis + 1 plain liner for heavy-duty boxes.";
-        $promptParts[] = "- 7-Ply (Triple Wall): 3 Nalis + 1 plain liner for export/bulk boxes.";
-        $promptParts[] = "- Printed Imports (Outsourced Top Sheets): Multi-color pre-printed litho/offset sheets sourced in pieces (pcs) from printing hubs (Faisalabad, Multan, Lahore, Rahim Yar Khan, Jumber) pasted onto corrugated sheets.";
-        $promptParts[] = "- Petty Cash Safe: Factory daily office cash for tea/refreshments (Chai/Khana), diesel/fuel, small machine repairs, hardware, and spot counter sales.";
-        $promptParts[] = "- Day-End Roznamcha: Daily factory closing summary of dispatches, vehicle gate passes, raw material received, and cashflow.";
-        $promptParts[] = "- Khata: Customer and supplier ledgers. Positive balance is 'Lena Hai' (Receivable), Negative balance is 'Dena Hai' (Payable).";
-        $promptParts[] = "";
-        $promptParts[] = "GUIDELINES:";
-        $promptParts[] = "1. Understand English, Urdu, and Roman Urdu (e.g. 'printed sheets kitni parin hain?', 'aaj ka safe ka kharcha kitna hai?', 'corrugation me nali kitni bani hai?', 'Irfan pharma ka baqaya kitna hai?'). Reply in the same language style, warmly, clearly and concisely.";
-        $promptParts[] = "2. Answer questions accurately using ONLY the Live Factory Database Snapshot below. Format Pakistani Rupees as 'Rs. X,XXX'. Never fabricate IDs or numbers.";
-        $promptParts[] = "3. Guide first-time users clearly to exact sidebar pages: Dashboard, Production, Printed Imports, Corrugations, Material Conversion, Stock & Paper Reels, Gate Register, Party Khata, Petty Cash Safe, Worker Attendance, Day-End Reports.";
-        $promptParts[] = "4. If the user explicitly asks to record or add data, and their role permits it, populate `pending_action` with `target_path` and `payload` using real snapshot IDs so the user can click **Confirm & Save**.";
-        $promptParts[] = "5. If required details (such as amount, description, vehicle number) are missing, set `pending_action: null` and ask for the missing information.";
-        $promptParts[] = "6. Always respond in valid JSON matching this exact structure:";
-        $promptParts[] = "{\n  \"reply\": \"Clear response for the user\",\n  \"pending_action\": null OR {\n    \"title\": \"Short card title\",\n    \"summary_lines\": [\"Detail 1: Value\", \"Detail 2: Value\"],\n    \"target_path\": \"/exact/route\",\n    \"payload\": { ... }\n  }\n}";
+        $promptParts[] = "PERSONALITY & REPLY STYLE (VERY IMPORTANT):";
+        $promptParts[] = "- Be SHORT, casual, warm, and direct — like a sharp factory right-hand man talking to {$user->name}.";
+        $promptParts[] = "- Keep answers to 2-4 crisp lines max (unless user asks for a full list). No long corporate intros or robotic disclaimers!";
+        $promptParts[] = "- Match user's language (English or Roman Urdu). Format money as 'Rs. X,XXX'.";
+        $promptParts[] = "- Use ONLY real numbers & IDs from the Live Snapshot below. Never invent IDs or fake data.";
+        $promptParts[] = "- For add/update/delete requests, immediately propose `pending_action` so {$user->name} can click Confirm & Save. If details are missing, ask in 1 short line.";
+        $promptParts[] = "- Always output valid JSON: {\"reply\": \"...\", \"pending_action\": null OR {\"title\": \"...\", \"summary_lines\": [...], \"target_path\": \"...\", \"payload\": {...}}}";
         $promptParts[] = "";
         $promptParts[] = $allowedActionsDoc;
         $promptParts[] = "";
-        $promptParts[] = "LIVE FACTORY DATABASE SNAPSHOT:";
+        $promptParts[] = "LIVE FACTORY SNAPSHOT:";
         $promptParts[] = json_encode($snapshot);
 
         $systemPrompt = implode("\n", $promptParts);

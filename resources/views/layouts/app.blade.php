@@ -607,35 +607,19 @@
                         <strong>History</strong>.
                     </p>
                     <div class="pt-2 space-y-2">
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Try asking:</div>
-                        @if(auth()->user()?->isFinancialAuthorized())
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Try asking (Live Data):</div>
+                        @php
+                            $aiSuggestedQuestions = auth()->check()
+                                ? \App\Services\FactoryAiCopilotService::getSuggestedQuestions(auth()->user())
+                                : [];
+                        @endphp
+                        @foreach($aiSuggestedQuestions as $sq)
                             <button type="button"
-                                onclick="window.BKAiCopilot.askQuick('Ahmed Oil & Ghee ka kitna baqaya hai?')"
-                                class="w-full text-left px-3 py-2 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 text-xs text-slate-700 transition-colors">
-                                "Ahmed Oil & Ghee ka kitna baqaya hai?"
+                                onclick='window.BKAiCopilot.askQuick(@json($sq))'
+                                class="w-full text-left px-3 py-2 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-300 hover:border-blue-400 text-xs text-slate-800 font-medium transition-colors">
+                                "{{ $sq }}"
                             </button>
-                            <button type="button"
-                                onclick="window.BKAiCopilot.askQuick('Show me today\'s cash, paper reels & carton stock summary')"
-                                class="w-full text-left px-3 py-2 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 text-xs text-slate-700 transition-colors">
-                                "Today's cash, paper reels & carton stock summary"
-                            </button>
-                            <button type="button"
-                                onclick="window.BKAiCopilot.askQuick('Record Rs. 50,000 cash received from Irfan Pharma Okara')"
-                                class="w-full text-left px-3 py-2 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 text-xs text-slate-700 transition-colors">
-                                "Record Rs. 50,000 cash received from Irfan Pharma"
-                            </button>
-                        @else
-                            <button type="button"
-                                onclick="window.BKAiCopilot.askQuick('Show all trucks currently in the factory yard')"
-                                class="w-full text-left px-3 py-2 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 text-xs text-slate-700 transition-colors">
-                                "Show trucks currently in the factory yard"
-                            </button>
-                            <button type="button"
-                                onclick="window.BKAiCopilot.askQuick('How do I weigh a truck and print a gate pass?')"
-                                class="w-full text-left px-3 py-2 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 text-xs text-slate-700 transition-colors">
-                                "How do I weigh a truck and print a gate pass?"
-                            </button>
-                        @endif
+                        @endforeach
                     </div>
                 </div>
             </div>

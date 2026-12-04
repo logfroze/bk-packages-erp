@@ -6,9 +6,16 @@ use App\Models\AiConversation;
 use App\Models\AiMessage;
 use App\Models\ConversionRun;
 use App\Models\GateRegister;
+use App\Models\PaperReel;
+use App\Models\PettyCashTransaction;
 use App\Models\ProductionBatch;
+use App\Models\Voucher;
+use App\Models\Worker;
 use App\Services\FactoryAiCopilotService;
+use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\CorrugationController;
+use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\KhataController;
 use App\Http\Controllers\PettyCashController;
 use App\Http\Controllers\PrintedImportController;
 use Illuminate\Http\JsonResponse;
@@ -270,6 +277,25 @@ class AiCopilotController extends Controller
                     app(AttendanceController::class)->storeWorker($subRequest);
                 } elseif ($path === '/attendance/advance') {
                     app(AttendanceController::class)->storeAdvance($subRequest);
+                } elseif (preg_match('#^/inventory/reels/(\d+)/delete$#', $path, $m)) {
+                    $reel = PaperReel::findOrFail($m[1]);
+                    app(InventoryController::class)->destroyReel($reel);
+                } elseif (preg_match('#^/production/corrugations/(\d+)/delete$#', $path, $m)) {
+                    app(CorrugationController::class)->destroy((int) $m[1]);
+                } elseif (preg_match('#^/production/printed-imports/(\d+)/delete$#', $path, $m)) {
+                    app(PrintedImportController::class)->destroy((int) $m[1]);
+                } elseif (preg_match('#^/gate-register/(\d+)/delete$#', $path, $m)) {
+                    $gate = GateRegister::findOrFail($m[1]);
+                    app(GateRegisterController::class)->destroy($gate);
+                } elseif (preg_match('#^/petty-cash/(\d+)/delete$#', $path, $m)) {
+                    $pct = PettyCashTransaction::findOrFail($m[1]);
+                    app(PettyCashController::class)->destroy($pct);
+                } elseif (preg_match('#^/khata/voucher/(\d+)/delete$#', $path, $m)) {
+                    $voucher = Voucher::findOrFail($m[1]);
+                    app(KhataController::class)->destroyVoucher($voucher);
+                } elseif (preg_match('#^/attendance/worker/(\d+)/delete$#', $path, $m)) {
+                    $worker = Worker::findOrFail($m[1]);
+                    app(AttendanceController::class)->destroyWorker($worker);
                 } else {
                     throw new \InvalidArgumentException("Unsupported AI action path: {$path}");
                 }

@@ -60,8 +60,7 @@ class GeminiKeyPool
         string $systemInstruction,
         bool $expectJson = true
     ): ?string {
-        $primaryModel = env('GEMINI_MODEL', 'gemini-3-flash-preview');
-        $models = array_values(array_unique([$primaryModel, 'gemini-3-flash-preview', 'gemini-3.1-flash-lite-preview']));
+        $models = ['gemini-2.5-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemini-2.5-flash', 'gemini-3-flash-preview'];
 
         return self::executeWithFailover(function (string $key) use ($models, $contents, $systemInstruction, $expectJson) {
             $lastError = null;
@@ -70,8 +69,8 @@ class GeminiKeyPool
                 $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$key}";
 
                 $generationConfig = [
-                    'temperature' => 0.2,
-                    'maxOutputTokens' => 1400,
+                    'temperature' => 0.25,
+                    'maxOutputTokens' => 700,
                 ];
                 if ($expectJson) {
                     $generationConfig['responseMimeType'] = 'application/json';
