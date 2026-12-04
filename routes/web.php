@@ -39,6 +39,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/lock', [AuthController::class, 'lock'])->name('app.lock');
     Route::get('/setup-pin', [AuthController::class, 'showPinSetup'])->name('pin.setup');
     Route::post('/setup-pin', [AuthController::class, 'storePin'])->name('pin.store');
+});
+
+Route::middleware(['auth', \App\Http\Middleware\EnsurePinUnlocked::class])->group(function () {
 
     // Accessible by all staff (Admin, Accountant, Gate Operator, Manager, Owner)
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');

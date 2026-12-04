@@ -273,6 +273,14 @@
     navigateTo(window.location.href, false);
   });
 
+  // Prevent browser bfcache from displaying locked pages when hitting Back
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) {
+      pageCache.clear();
+      window.location.reload();
+    }
+  });
+
   // Invalidate cache on any form submission so saved/edited data is always fresh
   document.addEventListener('submit', () => {
     pageCache.clear();

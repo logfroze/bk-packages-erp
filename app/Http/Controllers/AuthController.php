@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Log;
@@ -17,9 +18,9 @@ class AuthController extends Controller
      * If device has a remembered user email, presents the Quick 4-Digit PIN screen.
      * Otherwise presents the Email & Password form.
      */
-    public function showLogin(Request $request): View|RedirectResponse
+    public function showLogin(Request $request): Response|View|RedirectResponse
     {
-        // If already authenticated and pin is verified, go to dashboard
+        // If already authenticated:
         if (Auth::check()) {
             $user = Auth::user();
             if (! $user->hasPin()) {
@@ -34,11 +35,17 @@ class AuthController extends Controller
         $savedEmail = $request->cookie('bk_device_pin_email');
 
         $savedUser = null;
-        if ($savedEmail && ! $forcePassword) {
-            $savedUser = User::where('email', $savedEmail)->first();
+        if (! $forcePassword) {
+            if (Auth::check() && Auth::user()->hasPin()) {
+                $savedUser = Auth::user();
+            } elseif ($savedEmail) {
+                $savedUser = User::where('email', $savedEmail)->first();
+            }
         }
 
-        return view('auth.login', compact('savedUser', 'forcePassword'));
+        $response = response()->view('auth.login', compact('savedUser', 'forcePassword'));
+        $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        return $response;
     }
 
     /**
@@ -196,7 +203,8 @@ class AuthController extends Controller
         }
         session(['pin_unlocked' => false]);
 
-        return redirect()->route('login');
+        return redirect()->route('login')
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     }
 
     /**
